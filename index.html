@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PeakPrep: P&amp;G Assessment Practice</title>
+<meta name="claude:search" content="An unofficial, game-style practice site with a shuffle mode that randomly mixes every activity for the Procter &amp; Gamble online assessments. You play timed versions of the equation-gap, tube-logic and dot-memory games, drill numerical, logical, verbal and figural reasoning, practise situational judgment and behavioral interviews, and earn EXP, levels, streaks and badges. Bright cobalt and coral arcade look, like a training app or brain-game trainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: upbeat coach, an arcade-style training cabinet, precise not childish
+   IDEA: a handheld brain-training console; each assessment is a cartridge you level up in
+   PICTURE: big player card with level ring + three game cabinets that preview the real mechanics
+   COLOUR and TYPE: cobalt dominant, pale cobalt support, coral accent for streak/heat; Sora + Manrope
+   LAYOUT: cobalt top band with nav, white body, game stages centred at 760px, cards in responsive grid */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1018);--ink:light-dark(#14161c,#eef0f6);--mute:light-dark(#5b6274,#9aa3b8);--card:light-dark(#ffffff,#151a26);--soft:light-dark(#eef2ff,#19203a);--line:light-dark(#e1e5ef,#272e42);--brand:light-dark(#1f4fd8,#7b97ff);--brandd:light-dark(#163aa6,#5a78f0);--hot:light-dark(#ff5a36,#ff7d5e);--ok:light-dark(#0f8a63,#3ccf9c);--bad:light-dark(#d33434,#ff6d6d);--okbg:light-dark(#e4f6ee,#123326);--badbg:light-dark(#fde8e8,#3a1717)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sora,Manrope,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .4em}
+h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:19px}
+a{color:var(--brand)}
+button{font:inherit;cursor:pointer;border-radius:12px;border:0;min-height:44px;padding:0 18px;font-weight:700}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.btn{background:var(--brand);color:#fff}.btn:hover{background:var(--brandd)}
+.ghost{background:var(--soft);color:var(--ink)}.ghost:hover{filter:brightness(.96)}
+.hotb{background:var(--hot);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{font:16px Manrope,sans-serif;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:84px;resize:vertical}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px}
+.muted{color:var(--mute)}.small{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.t-off{background:#dfe8ff;color:#163aa6}.t-con{background:#e4f6ee;color:#0b6b4c}.t-rep{background:#fff2d6;color:#7a5200}.t-bad{background:#fde8e8;color:#9b1c1c}
+.scroll{overflow-x:auto}
+.tbar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}.tbar i{display:block;height:100%;width:100%;background:var(--brand);border-radius:99px}
+.tbar.hot i{background:var(--hot)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#1f4fd8;color:#fff;position:sticky;top:0;z-index:20}
+:root[data-theme=dark] header{background:#13246b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) header{background:#13246b}}
+.hd{display:flex;align-items:center;gap:14px;padding:10px max(5vw,16px);max-width:1280px;margin:0 auto}
+.logo{font:700 20px Sora,sans-serif;color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.logo svg{width:28px;height:28px}
+.hud{margin-left:auto;display:flex;gap:12px;align-items:center;font-weight:700;font-size:14px}
+.hud .lv{background:#fff;color:#1f4fd8;border-radius:99px;padding:3px 10px;white-space:nowrap}
+.hud .xpb{width:110px;height:8px;background:rgba(255,255,255,.25);border-radius:99px;overflow:hidden}.hud .xpb i{display:block;height:100%;background:#ffd34d}
+.hud .stk{display:flex;align-items:center;gap:4px;white-space:nowrap}.hud .stk svg{width:18px;height:18px}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px) 8px;max-width:1280px;margin:0 auto;scrollbar-width:none}
+nav a{flex:none;color:#dbe4ff;text-decoration:none;font-weight:600;font-size:15px;padding:8px 12px;border-radius:10px}
+nav a.on,nav a:hover{background:rgba(255,255,255,.16);color:#fff}
+@media(max-width:600px){.hud .xpb{display:none}.hud{gap:8px}}
+#pop{position:fixed;top:70px;right:20px;z-index:50;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.2);animation:tin .3s ease-out;max-width:300px}
+.toast.xp{background:#ffd34d;color:#2a2000}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+</style>
+<header>
+  <div class="hd">
+    <a class="logo" href="#home"><svg viewBox="0 0 28 28"><path d="M3 22 11 8l5 8 3-5 6 11z" fill="#ffd34d"/><circle cx="21" cy="6" r="3" fill="#ff7d5e"/></svg>PeakPrep</a>
+    <div class="hud" aria-live="polite">
+      <span class="lv" id="h-lv">Lv 1</span>
+      <span class="xpb" title="EXP to next level"><i id="h-xp" style="width:0"></i></span>
+      <span class="stk" id="h-stk" title="Day streak"><svg viewBox="0 0 24 24"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z" fill="#ff7d5e"/></svg><b>0</b></span>
+    </div>
+  </div>
+  <nav aria-label="Sections">
+    <a href="#home">Home</a><a href="#digit">Digit</a><a href="#switch">Switch</a><a href="#grid">Grid</a><a href="#shuffle">Shuffle</a><a href="#mock">Mock test</a><a href="#reasoning">Reasoning</a><a href="#peak">PEAK</a><a href="#interview">Interview</a><a href="#intel">Research</a><a href="#me">Progress</a>
+  </nav>
+</header>
+<div id="pop"></div>
+
+<main>
+<!-- HOME -->
+<style>
+.hero{background:linear-gradient(180deg,var(--soft),var(--bg));}
+.herog{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:stretch}
+@media(max-width:860px){.herog{grid-template-columns:minmax(0,1fr)}}
+.player{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.ring{width:170px;height:170px;flex:none}
+.ring text{font-family:Sora,Manrope,system-ui,sans-serif;fill:var(--ink)}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.stat{background:var(--soft);border-radius:14px;padding:10px 12px}.stat b{display:block;font:700 24px Sora,Manrope,system-ui,sans-serif}.stat span{font-size:13px;color:var(--mute)}
+.cab{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;transition:transform .15s}
+.cab:hover{transform:translateY(-3px)}
+.cab svg{width:100%;height:110px;border-radius:12px;background:var(--soft)}
+.cab .acc{font-size:14px;color:var(--mute)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.bdg{border:1.5px dashed var(--line);border-radius:14px;padding:10px;text-align:center;font-size:13px;color:var(--mute)}
+.bdg svg{width:38px;height:38px;display:block;margin:0 auto 4px}
+.bdg.got{border-style:solid;border-color:var(--hot);color:var(--ink)}
+.acts14{display:flex;gap:4px;align-items:flex-end;height:80px}
+.acts14 i{flex:1;background:var(--brand);border-radius:4px 4px 0 0;min-height:3px;opacity:.85}
+.acts14 i.z{background:var(--line)}
+.rec{border-left:4px solid var(--hot)}
+</style>
+<section class="view" id="v-home">
+  <div class="band hero"><div class="wrap herog">
+    <div class="card">
+      <div class="player">
+        <svg class="ring" id="ring" viewBox="0 0 170 170"></svg>
+        <div style="flex:1;min-width:200px">
+          <p class="muted small" style="margin:0">Your rank</p>
+          <h1 id="rank" style="font-size:clamp(30px,4vw,44px)">Rookie</h1>
+          <p class="muted" id="tonext" style="margin:0">100 EXP to level 2</p>
+        </div>
+      </div>
+      <div class="stats3">
+        <div class="stat"><b id="s-streak">0</b><span>day streak</span></div>
+        <div class="stat"><b id="s-today">0</b><span>EXP today / 150 goal</span></div>
+        <div class="stat"><b id="s-acc">–</b><span>overall accuracy</span></div>
+      </div>
+      <p class="small muted" id="s-freeze" style="margin:12px 0 0"></p>
+    </div>
+    <div class="card rec">
+      <h3>Today's training plan</h3>
+      <ol id="plan" style="padding-left:20px;margin:0 0 12px"></ol>
+      <div class="row"><a class="btn" style="display:inline-flex;align-items:center;padding:0 18px;border-radius:12px;color:#fff;text-decoration:none;min-height:44px" id="go-weak" href="#digit">Start weakest skill</a><a href="#shuffle" class="ghost" style="display:inline-flex;align-items:center;padding:0 18px;border-radius:12px;color:var(--ink);text-decoration:none;min-height:44px;font-weight:700">Surprise me</a><a href="#mock" class="small">or take a full mock test</a></div>
+      <p class="small muted" style="margin:12px 0 0">Unofficial practice. Not affiliated with or endorsed by Procter &amp; Gamble. Questions are original, written to match the formats P&amp;G and candidates describe.</p>
+    </div>
+  </div></div>
+  <div class="band"><div class="wrap">
+    <h2>The Interactive Assessment games</h2>
+    <p class="muted" style="max-width:68ch">P&amp;G's own guide describes three timed activities, about 30 minutes in all. Prep sites and candidates call them Digit, Switch and Grid. Each game below copies the official rules.</p>
+    <div class="grid" id="cabs"></div>
+    <h2 style="margin-top:40px">More training</h2>
+    <div class="grid" id="cabs2"></div>
+    <h2 style="margin-top:40px">Last 14 days</h2>
+    <div class="card"><div class="acts14" id="act14"></div><p class="small muted" style="margin:8px 0 0">EXP earned per day. Hit 150 a day to keep momentum.</p></div>
+    <h2 style="margin-top:40px">Badges</h2>
+    <div class="badges" id="badges"></div>
+  </div></div>
+</section>
+
+<!-- GAME SHELL STYLES -->
+<style>
+.gwrap{max-width:820px;margin:0 auto}
+.rules{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin:16px 0}
+@media(max-width:700px){.rules{grid-template-columns:minmax(0,1fr)}}
+.rules ul{margin:0;padding-left:20px}
+.stage{scroll-margin-top:120px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:clamp(14px,3vw,28px);min-height:360px}
+.hudrow{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-weight:600;margin-bottom:10px}
+.hudrow .end{margin-left:auto;min-height:36px;padding:0 14px}
+.tt{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fb{min-height:52px;margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:600}
+.fb.ok{background:var(--okbg);color:var(--ok)}.fb.bad{background:var(--badbg);color:var(--bad)}
+.fb:empty{background:none}
+.sum{text-align:center;padding:20px 0}.sum .big{font:700 clamp(40px,7vw,64px) Sora,Manrope,system-ui,sans-serif;color:var(--brand);line-height:1}
+.kbd{font-size:13px;color:var(--mute);margin-top:10px}
+.shake{animation:shk .3s}@keyframes shk{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+</style>
+
+<!-- DIGIT -->
+<style>
+.eq{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:26px 0;font:700 clamp(26px,5vw,40px) Sora,Manrope,system-ui,sans-serif}
+.gap{width:clamp(52px,11vw,72px);height:clamp(60px,12vw,80px);border-radius:14px;border:2.5px dashed var(--brand);background:var(--soft);color:var(--ink);font:700 clamp(26px,5vw,38px) Sora,Manrope,system-ui,sans-serif;padding:0}
+.gap.sel{border-style:solid;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 25%,transparent)}
+.gap.f{border-style:solid}
+.pad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px;max-width:560px;margin:0 auto}
+@media(max-width:520px){.pad{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.pad button{background:var(--soft);color:var(--ink);font:700 22px Sora,Manrope,system-ui,sans-serif;min-height:52px;padding:0}
+.pad button:hover:not(:disabled){background:var(--brand);color:#fff}
+.acts{display:flex;gap:10px;justify-content:center;margin-top:16px}
+</style>
+<section class="view" id="v-digit" hidden><div class="band"><div class="gwrap">
+  <h2>Digit challenge <span class="tag t-off">Official format</span></h2>
+  <p class="muted">Fill every gap with a digit from 1 to 9 so the equation is true. Each digit can be used only once per equation. Multiplication comes before addition and subtraction.</p>
+  <div class="rules">
+    <div class="card small"><b>How the real one works</b><ul><li>About 6 minutes, timer starts automatically</li><li>Fill all gaps, then press the lock to go to the next level</li><li>More than one answer can be correct</li><li>The number of gaps goes up or down as you go</li></ul></div>
+    <div class="card small"><b>Speed tips</b><ul><li>With multiplication, pick the product first, then fix the rest with + and −</li><li>Aim for the target with the biggest term, then adjust with small digits</li><li>Don't hunt for the "best" answer. Any valid one counts</li></ul></div>
+  </div>
+  <div class="row" style="margin-bottom:14px"><button class="btn" data-start="digit-timed">Timed run · 6:00</button><button class="ghost" data-start="digit-practice">Practice (no timer)</button></div>
+  <div class="stage" id="dg-stage"><p class="muted">Pick a mode to start. Keyboard: 1–9 to fill, Backspace to clear, Enter to lock.</p></div>
+</div></div></section>
+
+<!-- SWITCH -->
+<style>
+.symrow{display:flex;justify-content:center;gap:clamp(8px,3vw,22px)}
+.sym{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--mute);font-weight:700}
+.sym svg{width:clamp(40px,9vw,56px);height:clamp(40px,9vw,56px)}
+.pipe{display:flex;flex-direction:column;align-items:center;gap:6px;margin:12px 0}
+.pipe .arrow{width:4px;height:16px;background:var(--line);border-radius:2px}
+.branches{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.branch{background:var(--soft);color:var(--ink);font:700 22px Sora,Manrope,system-ui,sans-serif;letter-spacing:.12em;min-width:96px;min-height:56px;border:2.5px solid transparent}
+.branch.sel{border-color:var(--brand)}.branch.right{border-color:var(--ok);background:var(--okbg)}.branch.wrong{border-color:var(--bad);background:var(--badbg)}
+.fixed{background:var(--ink);color:var(--bg);font:700 20px Sora,Manrope,system-ui,sans-serif;letter-spacing:.12em;border-radius:12px;padding:10px 18px}
+.ql{font-size:13px;color:var(--mute);font-weight:700;text-align:center}
+</style>
+<section class="view" id="v-switch" hidden><div class="band"><div class="gwrap">
+  <h2>Switch challenge <span class="tag t-off">Official format</span></h2>
+  <p class="muted">Four symbols go into a tube and come out reordered. Pick the branch (a 4-digit code) that made that order. Each digit says which <em>starting</em> position lands in that slot. When two branches are joined, the first one's output feeds the second.</p>
+  <div class="rules">
+    <div class="card small"><b>How the real one works</b><ul><li>About 6 minutes, only one correct answer per question</li><li>Select a branch, then press the lock</li><li>Later levels join branches in series</li></ul></div>
+    <div class="card small"><b>Speed tips</b><ul><li>Track one symbol only: where did output slot 1 come from? That's the first digit</li><li>Often one digit rules out every option but one</li><li>In series, work out the middle row first</li></ul></div>
+  </div>
+  <div class="row" style="margin-bottom:14px"><button class="btn" data-start="switch-timed">Timed run · 6:00</button><button class="ghost" data-start="switch-practice">Practice (no timer)</button></div>
+  <div class="stage" id="sw-stage"><p class="muted">Pick a mode to start. Keyboard: 1–4 to select a branch, Enter to lock.</p></div>
+</div></div></section>
+
+<!-- GRID -->
+<style>
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:300px;margin:16px auto}
+.board button,.board div{aspect-ratio:1;border-radius:50%;background:var(--soft);border:2px solid var(--line);min-height:0;padding:0;font:700 20px Sora,Manrope,system-ui,sans-serif;color:var(--ink)}
+.board .dot{background:var(--hot);border-color:var(--hot)}
+.board .pickd{background:var(--brand);border-color:var(--brand);color:#fff}
+.board .good{background:var(--okbg);border-color:var(--ok)}
+.pats{display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin:12px 0}
+.pat{width:clamp(110px,26vw,160px);height:auto}
+.pat .pbg{fill:var(--card);stroke:var(--ink);stroke-width:.6}.pat .pgl{stroke:var(--line);stroke-width:.4}.pat .pfill{fill:var(--brand)}
+.mline{width:0;align-self:stretch;border-left:3px dashed var(--hot)}
+.comb{display:grid;grid-template-columns:auto auto auto;gap:6px 10px;justify-content:center;align-items:center;font:700 28px Sora,Manrope,system-ui,sans-serif}
+.yn{display:flex;gap:12px;justify-content:center;margin-top:12px}.yn button{min-width:120px}
+.gq{text-align:center;font-weight:700;margin:6px 0}
+</style>
+<section class="view" id="v-grid" hidden><div class="band"><div class="gwrap">
+  <h2>Grid challenge <span class="tag t-off">Official format</span></h2>
+  <p class="muted">A dot lights up in one of 16 holes. Then you answer a quick spatial question. That repeats 2 to 5 times, then you tap where the dots appeared, in order.</p>
+  <div class="rules">
+    <div class="card small"><b>How the real one works</b><ul><li>About 12 minutes: three rounds of about 4 minutes</li><li>Round 1: is the right side a mirror image of the left?</li><li>Round 2: is the right pattern the left one rotated (yes) or rotated and mirrored (no)?</li><li>Round 3: do the two top pictures added (+) or removed (−) make the bottom one?</li><li>Each picture's timer bar runs down fast</li></ul></div>
+    <div class="card small"><b>Memory tips</b><ul><li>Say the positions quietly as a code: "top-left, row 3 col 2…"</li><li>Or trace a path in your head as you go</li><li>Answer spatial items fast. A guess beats a timeout</li><li>Candidates often call this the hardest part, so give it extra practice</li></ul></div>
+  </div>
+  <div class="row" style="margin-bottom:14px">
+    <select id="gr-kind" style="width:auto"><option value="sym">Round 1 · Mirror</option><option value="rot">Round 2 · Rotation</option><option value="comb">Round 3 · Combine</option><option value="mix" selected>Mixed</option></select>
+    <button class="btn" data-start="grid-timed">Timed round · 4:00</button><button class="ghost" data-start="grid-practice">Practice</button>
+  </div>
+  <div class="stage" id="gr-stage"><p class="muted">Pick a round and mode. Keyboard: Y / N (or ← / →) for spatial questions.</p></div>
+</div></div></section>
+
+<!-- SHUFFLE -->
+<section class="view" id="v-shuffle" hidden><div class="band"><div class="gwrap">
+  <h2>Shuffle: surprise practice</h2>
+  <p class="muted">You don't pick. Each round draws a random activity from everything on the site, a short burst of a few puzzles or questions, then draws again. It's good for staying sharp across every skill, and it never repeats the same activity twice in a row.</p>
+  <div class="card" style="margin:16px 0">
+    <p style="margin:0 0 8px;font-weight:700">Draw from <span class="muted small" style="font-weight:500">(all on by default; tap to leave something out)</span></p>
+    <div class="chips" id="mx-pool"></div>
+    <div class="row" style="margin-top:16px"><button class="btn" data-start="shuffle">Start shuffle</button><label class="row small"><input type="checkbox" id="mx-weak" style="width:auto"> Lean toward my weakest skills</label></div>
+  </div>
+  <div class="card row" id="mx-bar" hidden style="margin-bottom:12px;font-weight:600"><span>Round <b id="mx-r">0</b></span><span>Correct <b id="mx-c">0</b>/<b id="mx-t">0</b></span><span>+<b id="mx-x">0</b> EXP</span><button class="ghost" id="mx-end" style="margin-left:auto;min-height:36px">End session</button></div>
+  <div class="stage" id="mx-stage"><p class="muted">Press Start and see what you get.</p></div>
+</div></div></section>
+
+<!-- MOCK -->
+<section class="view" id="v-mock" hidden><div class="band"><div class="gwrap">
+  <h2>Full mock Interactive Assessment</h2>
+  <p class="muted">Plays all three games back to back with official-length timers: Digit (6 min), then Switch (6 min), then three Grid rounds (4 min each). Total about 30 minutes, like the real one. You can't go back, so find a quiet spot.</p>
+  <div class="row" style="margin-bottom:14px"><button class="btn" data-start="mock-full">Start full mock · ~30 min</button><button class="ghost" data-start="mock-sprint">Sprint mock · ~10 min</button></div>
+  <div class="stage" id="mk-stage"><p class="muted">Reward: +60 EXP bonus for the full mock, +25 for the sprint, plus a badge. Best scores show on your Progress page.</p></div>
+</div></div></section>
+
+<!-- REASONING -->
+<style>
+.qcard .qt{font-size:18px;font-weight:600;margin:6px 0 14px}
+.opts{display:grid;gap:10px}
+.opt{display:flex;gap:12px;align-items:center;text-align:left;background:var(--soft);color:var(--ink);font-weight:600;padding:10px 14px;border:2px solid transparent;min-height:52px}
+.opt .k{flex:none;width:28px;height:28px;border-radius:8px;background:var(--card);display:grid;place-items:center;font-size:14px}
+.opt:disabled{opacity:1;cursor:default}.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.wrong{border-color:var(--bad);background:var(--badbg)}
+.opts.figs{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:520px){.opts.figs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opts.figs .opt{flex-direction:column;justify-content:center}
+.tile{width:100%;max-width:90px;height:auto}
+.tile .fr{fill:var(--card);stroke:var(--ink);stroke-width:1.5}.tile .ar{stroke:var(--ink);stroke-width:3;fill:none;stroke-linecap:round}.tile .dt{fill:var(--hot);stroke:var(--hot);stroke-width:2}.tile .dt.h{fill:none}
+.seq{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.seq .tile{width:70px}
+.qm{width:70px;height:70px;border:2px dashed var(--brand);border-radius:8px;display:grid;place-items:center;font:700 28px Sora,Manrope,system-ui,sans-serif;color:var(--brand)}
+table.dt{border-collapse:collapse;margin:6px 0 12px;font-size:15px}table.dt th,table.dt td{border-bottom:1px solid var(--line);padding:6px 12px;text-align:right}table.dt th:first-child,table.dt td:first-child{text-align:left}
+.ex{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--soft);color:var(--ink);border:2px solid transparent;min-height:40px;padding:0 14px;font-weight:600}
+.chip.on{border-color:var(--brand);background:var(--card)}
+</style>
+<section class="view" id="v-reasoning" hidden><div class="band"><div class="gwrap">
+  <h2>Reasoning drills</h2>
+  <p class="muted">P&amp;G's older "Reasoning Screen" tested numerical, logic-based and figural reasoning. A 2024 Philippines intern candidate also reported numerical, verbal and abstract reasoning. Some roles or regions may still use these, and they sharpen the same skills the games test. Every question is generated fresh, so you won't run out.</p>
+  <div class="card" style="margin:16px 0">
+    <p style="margin:0 0 8px;font-weight:700">Topic</p>
+    <div class="chips" id="rz-set"><button class="chip on" data-v="mix">Mixed</button><button class="chip" data-v="num">Numerical</button><button class="chip" data-v="logic">Logical</button><button class="chip" data-v="verbal">Verbal (True / False / Cannot say)</button><button class="chip" data-v="fig">Figural</button></div>
+    <p style="margin:14px 0 8px;font-weight:700">Length</p>
+    <div class="chips" id="rz-n"><button class="chip" data-v="5">5 questions</button><button class="chip on" data-v="10">10 questions</button><button class="chip" data-v="20">20 questions</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn" data-start="quiz">Start drill</button><label class="row small"><input type="checkbox" id="rz-timed" style="width:auto"> Timed: 60 s per question</label></div>
+  </div>
+  <div class="stage" id="rz-stage"><p class="muted">Pick a topic and length. Keyboard: 1–4 to answer, Enter for next.</p></div>
+</div></div></section>
+
+<!-- PEAK -->
+<style>
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.fbar{display:grid;grid-template-columns:150px minmax(0,1fr) 44px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.fbar .b{height:12px;background:var(--soft);border-radius:99px;overflow:hidden}.fbar .b i{display:block;height:100%;background:var(--brand)}
+@media(max-width:520px){.fbar{grid-template-columns:100px minmax(0,1fr) 40px}}
+.lk{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.lks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.lks button{background:var(--soft);color:var(--ink);font-size:13px;font-weight:600;min-height:44px;padding:0 4px;line-height:1.1}
+.lks button.on{background:var(--brand);color:#fff}
+.fit{display:inline-block;width:64px;height:8px;border-radius:99px;background:var(--card);border:1px solid var(--line);overflow:hidden;vertical-align:middle;margin-right:8px}.fit i{display:block;height:100%;background:var(--ok)}
+.fx{border-left:4px solid var(--brand);padding:6px 0 6px 14px;margin:12px 0}
+</style>
+<section class="view" id="v-peak" hidden><div class="band"><div class="gwrap">
+  <h2>PEAK Performance Assessment <span class="tag t-off">Official format</span></h2>
+  <p class="muted">The real PEAK takes about 20 minutes. It has four sections of multiple-choice and slider-rating questions about your background, experience and work attitudes. P&amp;G says there are no right or wrong answers, and you can't change a section once you submit it. Use this page to learn the PEAK Performance Factors and practise judging scenarios. On the real thing, answer honestly.</p>
+  <div class="tabs" id="pk-tabs"><button class="chip on" data-v="sjt">Situational judgment</button><button class="chip" data-v="lik">Work-style reflection</button><button class="chip" data-v="fac">The 5 PEAK factors</button></div>
+  <div class="stage" id="pk-stage"></div>
+</div></div></section>
+
+<!-- INTERVIEW -->
+<style>
+.story{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.cov{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+.cov div{background:var(--soft);border-radius:12px;padding:10px;text-align:center;font-size:13px}.cov b{display:block;font:700 22px Sora,Manrope,system-ui,sans-serif}
+.cov .z b{color:var(--bad)}
+@media(max-width:520px){.cov{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:8px 0}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.bigq{font:600 clamp(20px,3vw,26px) Sora,Manrope,system-ui,sans-serif;line-height:1.3;margin:14px 0}
+.ql2 li{margin:6px 0}
+</style>
+<section class="view" id="v-interview" hidden><div class="band"><div class="gwrap">
+  <h2>Interview prep</h2>
+  <p class="muted">Candidates consistently report behavioral "tell me about a time…" questions scored against the PEAK Performance Factors. Many describe a classic set of about eight such questions and recommend answering in CAR (Context, Action, Result) or STAR format. Build a bank of stories, then drill them out loud.</p>
+  <div class="tabs" id="iv-tabs"><button class="chip on" data-v="flash">Flash practice</button><button class="chip" data-v="bank">Story bank</button><button class="chip" data-v="qs">Question bank</button><button class="chip" data-v="ask">Questions to ask them</button></div>
+  <div class="stage" id="iv-stage"></div>
+</div></div></section>
+
+<!-- RESEARCH -->
+<style>
+.fact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.fact .src{grid-column:1/-1;font-size:13px;color:var(--mute)}
+@media(max-width:600px){.fact{grid-template-columns:minmax(0,1fr)}}
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 20px}
+</style>
+<section class="view" id="v-intel" hidden><div class="band"><div class="gwrap">
+  <h2>What we know about the P&amp;G assessments</h2>
+  <p class="muted">Compiled December 2026 from P&amp;G's own careers pages, candidate reports on Glassdoor and The Student Room, YouTube walkthroughs and prep sites' free pages. Each claim carries a confidence tag. Where sources disagree, P&amp;G's own page wins.</p>
+  <div class="legend"><span class="tag t-off">Official</span><span class="small">P&amp;G says it</span><span class="tag t-con">Confirmed</span><span class="small">2+ independent candidate or prep sources agree</span><span class="tag t-rep">Reported</span><span class="small">one source, plausible</span><span class="tag t-bad">Doubtful</span><span class="small">unsourced or contradicts P&amp;G</span></div>
+  <div id="intel"></div>
+</div></div></section>
+
+<!-- PROGRESS -->
+<section class="view" id="v-me" hidden><div class="band"><div class="gwrap">
+  <h2>Your progress</h2>
+  <div class="card scroll" style="margin:14px 0"><table class="dt stack" id="me-tab" style="width:100%"></table></div>
+  <div class="card" style="margin:14px 0">
+    <h3>Back up or move your progress</h3>
+    <p class="small muted">Progress is saved in this browser only. Copy the code to keep a backup, or paste a code to restore it on another device.</p>
+    <textarea id="me-code" spellcheck="false" placeholder="Paste a backup code here to restore"></textarea>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="me-copy">Copy backup code</button><button class="ghost" id="me-load">Restore from pasted code</button><button class="ghost" id="me-reset" style="margin-left:auto;color:var(--bad)">Reset all progress</button></div>
+    <p class="small" id="me-msg" style="min-height:1.5em;margin:8px 0 0"></p>
+  </div>
+</div></div></section>
+</main>
+
+<footer class="band small muted" style="border-top:1px solid var(--line)"><div class="wrap">PeakPrep is an unofficial study tool, not affiliated with Procter &amp; Gamble. P&amp;G asks candidates to take the real assessments alone, without help from others or AI. Use this site to prepare beforehand, never during. Apply only through pgcareers.com. Real P&amp;G recruiting emails come from @pg.com addresses.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const R=n=>Math.floor(Math.random()*n),pick=a=>a[R(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const dayStr=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dayDiff=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const peso=n=>'₱'+n.toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const r1=n=>Math.round(n*10)/10,r2=n=>Math.round(n*100)/100;
+
+/* ---------- state ---------- */
+const KEY='peakprep.v1',GOAL=150;
+const blank=()=>({xp:0,days:{},streak:0,bestStreak:0,last:null,freezes:0,badges:{},stats:{},hist:{},stories:[],flash:0,sjt:0,likert:{},combo:0,maxCombo:0,mocks:{full:0,sprint:0},v:1});
+let S;try{S=Object.assign(blank(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=blank()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let RUN=0,MOCK=null,KEYH=null;
+
+/* ---------- feedback ---------- */
+function toast(msg,cls=''){const d=document.createElement('div');d.className='toast '+cls;d.textContent=msg;$('#pop').appendChild(d);setTimeout(()=>d.remove(),cls==='xp'?1300:3200)}
+const TITLES=['Rookie','Applicant','Screened','Shortlisted','Interviewee','Analyst','Strategist','Brand Builder','Category Lead','Market Leader','Peak Performer','Legend'];
+function lvl(xp){let L=1,need=100;while(xp>=need){xp-=need;L++;need=100+50*(L-1)}return{L,into:xp,need}}
+const title=L=>TITLES[Math.min(L-1,TITLES.length-1)];
+function curStreak(){if(!S.last)return 0;const g=dayDiff(S.last,dayStr());return g<=1?S.streak:(g===2&&S.freezes>0?S.streak:0)}
+function touchDay(){const t=dayStr();if(S.last===t)return;if(S.last){const g=dayDiff(S.last,t);if(g===1)S.streak++;else if(g===2&&S.freezes>0){S.freezes--;S.streak++;toast('Streak freeze used. Your streak survived!')}else S.streak=1}else S.streak=1;S.last=t;if(S.streak%7===0&&S.freezes<2){S.freezes++;toast('7-day streak! +1 streak freeze')}S.bestStreak=Math.max(S.bestStreak,S.streak)}
+function addXP(n){if(n<=0)return;const b=lvl(S.xp).L,t=dayStr();S.xp+=n;S.days[t]=(S.days[t]||0)+n;touchDay();const a=lvl(S.xp).L;toast('+'+n+' EXP','xp');if(a>b)toast(`Level up! Lv ${a}: ${title(a)}`);checkBadges();save();hud()}
+function record(mod,ok,lv=1,base=10){const s=S.stats[mod]||(S.stats[mod]={n:0,c:0,best:0});s.n++;if(ok){s.c++;s.best=Math.max(s.best,lv)}const h=S.hist[mod]||(S.hist[mod]=[]);h.push(ok?1:0);if(h.length>30)h.shift();let g=0;if(ok){S.combo++;S.maxCombo=Math.max(S.maxCombo,S.combo);g=Math.round((base+lv*2)*(1+Math.min(S.combo,10)*.05));addXP(g)}else{S.combo=0;save()}return g}
+function hud(){const l=lvl(S.xp);$('#h-lv').textContent='Lv '+l.L;$('#h-xp').style.width=(l.into/l.need*100)+'%';$('#h-stk b').textContent=curStreak()}
+
+/* ---------- badges ---------- */
+const acc=m=>{const s=S.stats[m];return s&&s.n?s.c/s.n:null};
+const BADGES=[
+['first','First win','Get your first correct answer',()=>Object.values(S.stats).some(s=>s.c>0)],
+['dg10','Number cruncher','Reach Digit level 10',()=>(S.stats.digit?.best||0)>=10],
+['sw10','Switchboard','Reach Switch level 10',()=>(S.stats.switch?.best||0)>=10],
+['gr5','Photographic','Recall a 5-dot grid perfectly',()=>(S.stats.grid?.best||0)>=9],
+['combo10','On fire','10 correct in a row',()=>S.maxCombo>=10],
+['combo25','Unstoppable','25 correct in a row',()=>S.maxCombo>=25],
+['st3','Habit forming','3-day streak',()=>S.bestStreak>=3],
+['st7','Week warrior','7-day streak',()=>S.bestStreak>=7],
+['st30','Iron will','30-day streak',()=>S.bestStreak>=30],
+['xp1k','1K club','Earn 1,000 EXP',()=>S.xp>=1000],
+['xp5k','5K elite','Earn 5,000 EXP',()=>S.xp>=5000],
+['rz50','Sharp mind','50 reasoning questions right',()=>['num','logic','verbal','fig'].reduce((a,m)=>a+(S.stats[m]?.c||0),0)>=50],
+['sjt10','Judgment call','Answer 10 PEAK scenarios',()=>S.sjt>=10],
+['story5','Storyteller','Save 5 interview stories',()=>S.stories.length>=5],
+['flash5','Smooth talker','Finish 5 flash interview drills',()=>S.flash>=5],
+['mock','Dress rehearsal','Finish a full mock test',()=>S.mocks.full>0],
+];
+function checkBadges(){for(const[id,n,,t]of BADGES){if(!S.badges[id]&&t()){S.badges[id]=dayStr();toast('Badge unlocked: '+n)}}}
+const medal=(got)=>`<svg viewBox="0 0 40 40"><path d="M13 2h6l-3 12h-6zM27 2h-6l3 12h6z" fill="${got?'#1f4fd8':'#c9cfdc'}"/><circle cx="20" cy="25" r="12" fill="${got?'#ff5a36':'#dde2ec'}"/><path d="m20 18 2.2 4.6 5 .6-3.7 3.4 1 5-4.5-2.5-4.5 2.5 1-5-3.7-3.4 5-.6z" fill="${got?'#ffd34d':'#f4f6fa'}"/></svg>`;
+
+/* ---------- HOME ---------- */
+const CABS=[
+['digit','Digit challenge','Fill equation gaps with 1–9. Tests quick numeracy.',`<svg viewBox="0 0 240 110"><g font-family="Sora,Manrope,system-ui,sans-serif" font-weight="700" font-size="28" text-anchor="middle"><rect x="22" y="32" width="40" height="46" rx="8" fill="none" stroke="#1f4fd8" stroke-width="3" stroke-dasharray="6 4"/><text x="42" y="65" fill="#1f4fd8">7</text><text x="80" y="65" fill="currentColor">×</text><rect x="98" y="32" width="40" height="46" rx="8" fill="none" stroke="#1f4fd8" stroke-width="3" stroke-dasharray="6 4"/><text x="156" y="65" fill="currentColor">=</text><text x="200" y="65" fill="#ff5a36">56</text></g></svg>`],
+['switch','Switch challenge','Find the code that reorders the symbols. Tests deduction.',`<svg viewBox="0 0 240 110"><g transform="translate(40 8) scale(.6)">${''}</g><rect x="40" y="12" width="26" height="26" fill="#1f4fd8"/><polygon points="100,10 114,38 86,38" fill="#ff5a36"/><circle cx="140" cy="25" r="13" fill="#f2b705"/><path d="M176 12h8v9h9v8h-9v9h-8v-9h-9v-8h9z" fill="#0f9d8a"/><rect x="70" y="48" width="100" height="22" rx="11" fill="#1f4fd8" opacity=".15"/><text x="120" y="64" text-anchor="middle" font-family="Sora,Manrope,system-ui,sans-serif" font-weight="700" font-size="15" fill="currentColor">3 2 4 1</text><path d="M176 74h8v9h9v8h-9v9h-8v-9h-9v-8h9z" fill="#0f9d8a"/><polygon points="100,72 114,100 86,100" fill="#ff5a36"/><circle cx="140" cy="87" r="13" fill="#f2b705"/><rect x="40" y="74" width="26" height="26" fill="#1f4fd8"/></svg>`],
+['grid','Grid challenge','Remember dot positions between spatial puzzles.',`<svg viewBox="0 0 240 110">${[0,1,2,3].map(r=>[0,1,2,3].map(c=>`<circle cx="${30+c*22}" cy="${22+r*22}" r="8" fill="${r===1&&c===2?'#ff5a36':'#c9d3ee'}"/>`).join('')).join('')}<g transform="translate(130 12)">${[[0,0],[1,0],[1,1],[2,2],[3,1],[0,3]].map(([x,y])=>`<rect x="${x*20}" y="${y*20}" width="18" height="18" rx="3" fill="#1f4fd8"/>`).join('')}<rect width="80" height="80" fill="none" stroke="currentColor" stroke-width="1.5"/></g></svg>`]];
+const CABS2=[['reasoning','Reasoning drills','Numerical, logical, verbal and figural questions with explanations.'],['peak','PEAK practice','Scenarios and the five PEAK factors behind P&G\'s personality screen.'],['interview','Interview prep','Story bank, flash drills and real reported questions.'],['mock','Mock test','All three games back to back, about 30 minutes.'],['intel','Research','What P&G and candidates confirm, with sources.']];
+const MODS=[['digit','Digit','digit'],['switch','Switch','switch'],['grid','Grid memory','grid'],['spatial','Grid spatial','grid'],['num','Numerical','reasoning'],['logic','Logical','reasoning'],['verbal','Verbal','reasoning'],['fig','Figural','reasoning'],['sjt','PEAK scenarios','peak']];
+function recent(m){const h=S.hist[m];return h&&h.length?h.reduce((a,b)=>a+b,0)/h.length:null}
+function weakest(){let best=null;for(const[m,n,v]of MODS){const s=S.stats[m];if(!s||s.n<3)return{m,n,v,why:'not tried yet'};const r=recent(m);if(!best||r<best.r)best={m,n,v,r,why:Math.round(r*100)+'% recent accuracy'}}return best}
+function renderHome(){
+  const l=lvl(S.xp),p=l.into/l.need,C=2*Math.PI*70;
+  $('#ring').innerHTML=`<circle cx="85" cy="85" r="70" fill="none" stroke="var(--soft)" stroke-width="16"/><circle cx="85" cy="85" r="70" fill="none" stroke="var(--brand)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${C*p} ${C}" transform="rotate(-90 85 85)"/><text x="85" y="80" text-anchor="middle" font-size="16" fill="var(--mute)">LEVEL</text><text x="85" y="112" text-anchor="middle" font-size="44">${l.L}</text>`;
+  $('#rank').textContent=title(l.L);$('#tonext').textContent=`${l.need-l.into} EXP to level ${l.L+1} · ${S.xp.toLocaleString()} EXP total`;
+  $('#s-streak').textContent=curStreak();$('#s-today').textContent=S.days[dayStr()]||0;
+  let n=0,c=0;for(const s of Object.values(S.stats)){n+=s.n;c+=s.c}$('#s-acc').textContent=n?Math.round(c/n*100)+'%':'–';
+  $('#s-freeze').textContent=`Streak freezes: ${S.freezes}/2 (earn one every 7 days; it saves your streak if you miss a day). Best streak: ${S.bestStreak}.`;
+  const w=weakest();const today=S.days[dayStr()]||0;
+  $('#plan').innerHTML=[`Warm up: one timed <a href="#digit">Digit</a> run (6 min)`,`Focus: <a href="#${w.v}">${w.n}</a>. ${w.why}`,`Memory: one <a href="#grid">Grid</a> round`,`Story: drill one <a href="#interview">interview question</a> out loud`,today>=GOAL?'Daily goal hit. Anything more is bonus EXP':`Daily goal: ${GOAL-today} EXP to go`].map(x=>`<li>${x}</li>`).join('');
+  $('#go-weak').href='#'+w.v;$('#go-weak').textContent='Train: '+w.n;
+  $('#cabs').innerHTML=CABS.map(([v,t,d,svg])=>{const s=S.stats[v];return`<a class="card cab" href="#${v}">${svg}<h3 style="margin:0">${t}</h3><span class="small">${d}</span><span class="acc">${s?`Best level ${s.best} · ${Math.round(s.c/s.n*100)}% accuracy`:'Not played yet'}</span></a>`}).join('');
+  $('#cabs2').innerHTML=CABS2.map(([v,t,d])=>`<a class="card cab" href="#${v}"><h3 style="margin:0">${t}</h3><span class="small muted">${d}</span></a>`).join('');
+  const days=[];for(let i=13;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(S.days[dayStr(d)]||0)}const mx=Math.max(GOAL,...days);
+  $('#act14').innerHTML=days.map(v=>`<i class="${v?'':'z'}" style="height:${Math.max(4,v/mx*100)}%" title="${v} EXP"></i>`).join('');
+  $('#badges').innerHTML=BADGES.map(([id,n,d])=>`<div class="bdg ${S.badges[id]?'got':''}">${medal(!!S.badges[id])}<b>${n}</b><br>${d}</div>`).join('');
+}
+
+/* ---------- timers ---------- */
+function countdown(sec,el,onEnd,alive){const end=Date.now()+sec*1000;let h;const f=()=>{if(!alive()){clearInterval(h);return}const left=Math.max(0,end-Date.now());const s=Math.ceil(left/1000);el.querySelector('.tt').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;el.querySelector('.tbar i').style.width=(left/(sec*1000)*100)+'%';if(left<=0){clearInterval(h);onEnd()}};h=setInterval(f,200);f();return()=>clearInterval(h)}
+function summary(stage,title,lines,xp,again){stage.innerHTML=`<div class="sum"><p class="muted" style="margin:0">${title}</p><div class="big">${lines[0]}</div><p>${lines.slice(1).join(' · ')}</p><p><b>+${xp} EXP</b> this session</p><button class="btn again">Play again</button></div>`;stage.querySelector('.again').onclick=again}
+
+/* ---------- DIGIT ---------- */
+function evalEq(n,op){const v=[n[0]],o=[];op.forEach((x,i)=>{if(x==='×')v[v.length-1]*=n[i+1];else{o.push(x);v.push(n[i+1])}});let r=v[0];o.forEach((x,i)=>{r=x==='+'?r+v[i+1]:r-v[i+1]});return r}
+function dgGen(L){const k=L<3?2:L<6?3:L<11?4:5;const ops=L<2?['+']:L<4?['+','-']:['+','-','×'];for(let t=0;t<300;t++){const nums=shuffle([1,2,3,4,5,6,7,8,9]).slice(0,k);const op=Array.from({length:k-1},()=>pick(ops));if(L>=6&&k>2&&!op.includes('×'))op[R(op.length)]='×';const v=evalEq(nums,op);if(v<0||v>150)continue;return{k,op,target:v,sol:nums}}return{k:2,op:['+'],target:9,sol:[4,5]}}
+function digitStart(stage,o={}){
+  const tok=++RUN,st={L:o.L||1,c:0,t:0,xp:0,over:false};const alive=()=>tok===RUN&&!st.over;
+  stage.innerHTML=`<div class="hudrow"><span>Level <b class="lv"></b></span><span>Solved <b class="sc">0</b></span><span class="tt">${o.sec?'':'Practice'}</span><button class="ghost end">End</button></div><div class="tbar ${o.sec?'':'hot'}"><i></i></div><div class="eq"></div><div class="pad"></div><div class="acts"><button class="ghost clr">Clear</button><button class="btn lock">Lock in</button></div><div class="fb"></div><p class="kbd">Keys: 1–9 fill · Backspace clear · Enter lock · Tab next gap</p>`;
+  const eqEl=stage.querySelector('.eq'),pad=stage.querySelector('.pad'),fb=stage.querySelector('.fb');
+  let P,fill,sel,busy=false;
+  const fresh=()=>{P=dgGen(st.L);fill=Array(P.k).fill(null);sel=0;busy=false;draw();stage.querySelector('.lv').textContent=st.L};
+  const draw=()=>{let h='';for(let i=0;i<P.k;i++){h+=`<button class="gap ${i===sel?'sel':''} ${fill[i]?'f':''}" data-i="${i}" aria-label="Gap ${i+1}">${fill[i]||''}</button>`;if(i<P.k-1)h+=`<span>${P.op[i]==='-'?'−':P.op[i]}</span>`}eqEl.innerHTML=h+`<span>=</span><span style="color:var(--hot)">${P.target}</span>`;
+    pad.innerHTML=[1,2,3,4,5,6,7,8,9].map(d=>`<button data-d="${d}" ${fill.some((f,i)=>f===d&&i!==sel)?'disabled':''}>${d}</button>`).join('')};
+  const put=d=>{if(busy)return;if(fill.some((f,i)=>f===d&&i!==sel))return;fill[sel]=d;const nx=fill.findIndex(f=>!f);if(nx>=0)sel=nx;draw()};
+  const lock=()=>{if(busy)return;if(fill.some(f=>!f)){eqEl.classList.remove('shake');void eqEl.offsetWidth;eqEl.classList.add('shake');return}
+    busy=true;const ok=new Set(fill).size===fill.length&&evalEq(fill,P.op)===P.target;st.t++;
+    const g=record('digit',ok,st.L,8);st.xp+=g;
+    if(ok){st.c++;fb.className='fb ok';fb.textContent=`Correct! ${g?'+'+g+' EXP':''}`;st.L=Math.min(20,st.L+1)}
+    else{fb.className='fb bad';const opx=P.op.map(x=>x==='-'?'−':x);fb.textContent=`Your equation makes ${evalEq(fill,P.op)}, not ${P.target}. One valid answer: ${P.sol.map((n,i)=>n+(i<opx.length?' '+opx[i]+' ':'')).join('')} = ${P.target}. Remember: × comes before + and −.`;st.L=Math.max(1,st.L-1)}
+    stage.querySelector('.sc').textContent=st.c;setTimeout(()=>{if(alive()){if(o.limit&&st.t>=o.limit)finish();else fresh()}},ok?(o.sec?450:900):(o.sec?1800:3200))};
+  eqEl.onclick=e=>{const b=e.target.closest('.gap');if(b){sel=+b.dataset.i;draw()}};
+  pad.onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)put(+b.dataset.d)};
+  stage.querySelector('.clr').onclick=()=>{fill=Array(P.k).fill(null);sel=0;draw()};
+  stage.querySelector('.lock').onclick=lock;
+  const finish=()=>{if(st.over)return;st.over=true;KEYH=null;const res={c:st.c,t:st.t,L:st.L,xp:st.xp};if(o.onDone)return o.onDone(res);summary(stage,'Digit run complete',[st.c+' solved',`${st.t?Math.round(st.c/st.t*100):0}% accuracy`,`finished at level ${st.L}`],st.xp,()=>digitStart(stage,o))};
+  stage.querySelector('.end').onclick=o.onQuit||finish;
+  KEYH=e=>{if(/^[1-9]$/.test(e.key))put(+e.key);else if(e.key==='Backspace'){fill[sel]=null;draw()}else if(e.key==='Enter'){e.preventDefault();lock()}else if(e.key==='Tab'){e.preventDefault();sel=(sel+1)%P.k;draw()}};
+  fresh();if(o.sec)countdown(o.sec,stage,finish,alive);
+}
+
+/* ---------- SWITCH ---------- */
+const SYM={sq:['square','<rect x="9" y="9" width="22" height="22" rx="2" fill="#1f4fd8"/>'],tri:['triangle','<polygon points="20,5 36,34 4,34" fill="#ff5a36"/>'],crs:['cross','<path d="M15 5h10v10h10v10H25v10H15V25H5V15h10z" fill="#0f9d8a"/>'],cir:['circle','<circle cx="20" cy="20" r="14" fill="#f2b705"/>'],star:['star','<polygon points="20,3 24.9,14.2 37,15.3 27.9,23.4 30.6,35.4 20,29.1 9.4,35.4 12.1,23.4 3,15.3 15.1,14.2" fill="#7b5cf0"/>'],dia:['diamond','<polygon points="20,3 37,20 20,37 3,20" fill="#e2467f"/>'],hex:['hexagon','<polygon points="11,5 29,5 38,20 29,35 11,35 2,20" fill="#8a94a8"/>'],ring:['ring','<circle cx="20" cy="20" r="12" fill="none" stroke="#1f4fd8" stroke-width="6"/>']};
+const symSVG=k=>`<svg viewBox="0 0 40 40" role="img" aria-label="${SYM[k][0]}">${SYM[k][1]}</svg>`;
+const ap=(a,op)=>op.map(d=>a[d-1]);
+const isId=p=>p.every((d,i)=>d===i+1);
+const nonId=()=>{let p;do p=shuffle([1,2,3,4]);while(isId(p));return p};
+function swGen(L){const s=shuffle(Object.keys(SYM)).slice(0,4);const ans=nonId(),type=L<5?'single':L<10?'second':'first';const known=type==='single'?null:nonId();
+  const mid=type==='second'?ap(s,known):type==='first'?ap(s,ans):null;
+  const out=type==='single'?ap(s,ans):type==='second'?ap(mid,ans):ap(mid,known);
+  const n=L<3?3:4,keys=new Set([ans.join('')]),opts=[ans];
+  while(opts.length<n){let d;if(Math.random()<.65){d=ans.slice();const i=R(4);let j=R(4);while(j===i)j=R(4);[d[i],d[j]]=[d[j],d[i]]}else d=shuffle([1,2,3,4]);if(!keys.has(d.join(''))){keys.add(d.join(''));opts.push(d)}}
+  return{s,ans,type,known,mid,out,opts:shuffle(opts)}}
+function swExplain(P){const nm=k=>SYM[k][0];if(P.type==='single'){return`Output slot 1 is the ${nm(P.out[0])}, which started in position ${P.ans[0]}, so the code starts with ${P.ans[0]}. Full code: ${P.ans.join('')}.`}
+  if(P.type==='second'){return`First apply ${P.known.join('')}: the middle row is ${P.mid.map(nm).join(', ')}. Then the ${nm(P.out[0])} at output slot 1 sits at middle position ${P.ans[0]}, so the answer is ${P.ans.join('')}.`}
+  return`Work backwards through ${P.known.join('')}: the middle row must be ${P.mid.map(nm).join(', ')}. The ${nm(P.mid[0])} came from top position ${P.ans[0]}, so the answer is ${P.ans.join('')}.`}
+function switchStart(stage,o={}){
+  const tok=++RUN,st={L:o.L||1,c:0,t:0,xp:0,over:false};const alive=()=>tok===RUN&&!st.over;
+  stage.innerHTML=`<div class="hudrow"><span>Level <b class="lv"></b></span><span>Solved <b class="sc">0</b></span><span class="tt">${o.sec?'':'Practice'}</span><button class="ghost end">End</button></div><div class="tbar ${o.sec?'':'hot'}"><i></i></div><div class="sw"></div><div class="acts"><button class="btn lock">Lock in</button></div><div class="fb"></div><p class="kbd">Keys: 1–4 select a branch · Enter lock</p>`;
+  const sw=stage.querySelector('.sw'),fb=stage.querySelector('.fb');let P,sel=-1,busy=false;
+  const row=(arr,lab)=>`<div class="symrow">${arr.map((k,i)=>`<div class="sym">${lab?i+1:''}${symSVG(k)}</div>`).join('')}</div>`;
+  const fresh=()=>{P=swGen(st.L);sel=-1;busy=false;stage.querySelector('.lv').textContent=st.L;
+    const unk=`<div class="ql">Which branch?</div><div class="branches">${P.opts.map((op,i)=>`<button class="branch" data-i="${i}">${op.join('')}</button>`).join('')}</div>`,kn=`<div class="fixed" aria-label="known branch">${P.known?P.known.join(''):''}</div>`,ar='<div class="arrow"></div>';
+    sw.innerHTML=row(P.s,1)+`<div class="pipe">${ar}${P.type==='single'?unk:P.type==='second'?kn+ar+unk:unk+ar+kn}${ar}</div>`+row(P.out,0)};
+  const choose=i=>{if(busy||i<0||i>=P.opts.length)return;sel=i;sw.querySelectorAll('.branch').forEach((b,j)=>b.classList.toggle('sel',j===i))};
+  const lock=()=>{if(busy)return;if(sel<0){fb.className='fb bad';fb.textContent='Select a branch first.';return}busy=true;st.t++;
+    const ok=P.opts[sel].join('')===P.ans.join('');const g=record('switch',ok,st.L,9);st.xp+=g;
+    sw.querySelectorAll('.branch').forEach((b,j)=>{if(P.opts[j].join('')===P.ans.join(''))b.classList.add('right');else if(j===sel)b.classList.add('wrong')});
+    if(ok){st.c++;fb.className='fb ok';fb.textContent='Correct! '+(g?'+'+g+' EXP':'');st.L=Math.min(15,st.L+1)}else{fb.className='fb bad';fb.textContent=swExplain(P);st.L=Math.max(1,st.L-1)}
+    stage.querySelector('.sc').textContent=st.c;setTimeout(()=>{if(alive()){fb.className='fb';fb.textContent='';if(o.limit&&st.t>=o.limit)finish();else fresh()}},ok?(o.sec?450:900):(o.sec?2500:4500))};
+  sw.onclick=e=>{const b=e.target.closest('.branch');if(b)choose(+b.dataset.i)};
+  stage.querySelector('.lock').onclick=lock;
+  const finish=()=>{if(st.over)return;st.over=true;KEYH=null;const res={c:st.c,t:st.t,L:st.L,xp:st.xp};if(o.onDone)return o.onDone(res);summary(stage,'Switch run complete',[st.c+' solved',`${st.t?Math.round(st.c/st.t*100):0}% accuracy`,`finished at level ${st.L}`],st.xp,()=>switchStart(stage,o))};
+  stage.querySelector('.end').onclick=o.onQuit||finish;
+  KEYH=e=>{if(/^[1-4]$/.test(e.key))choose(+e.key-1);else if(e.key==='Enter'){e.preventDefault();lock()}};
+  fresh();if(o.sec)countdown(o.sec,stage,finish,alive);
+}
+
+/* ---------- GRID ---------- */
+const rndP=(n,d)=>Array.from({length:n*n},()=>Math.random()<d);
+const rot=(a,n)=>a.map((_,i)=>{const r=i/n|0,c=i%n;return a[(n-1-c)*n+r]});
+const rotK=(a,n,k)=>{for(let i=0;i<k;i++)a=rot(a,n);return a};
+const mir=(a,n)=>a.map((_,i)=>{const r=i/n|0,c=i%n;return a[r*n+(n-1-c)]});
+const same=(a,b)=>a.every((v,i)=>v===b[i]);
+const cnt=a=>a.filter(Boolean).length;
+const flip=(a,k=1)=>{a=a.slice();const idx=shuffle([...a.keys()]).slice(0,k);idx.forEach(i=>a[i]=!a[i]);return a};
+function chiral(n,d){for(let t=0;t<500;t++){const A=rndP(n,d);if(cnt(A)<n+1)continue;const rs=[0,1,2,3].map(k=>rotK(A,n,k));let ok=true;for(let i=0;i<4&&ok;i++)for(let j=i+1;j<4;j++)if(same(rs[i],rs[j])){ok=false;break}if(!ok)continue;const ms=rs.map(x=>mir(x,n));if(ms.some(m=>rs.some(r=>same(m,r))))continue;return{A,rs,ms}}}
+function patSVG(a,n,cls=''){let r='',g='';a.forEach((v,i)=>{if(v)r+=`<rect x="${(i%n)*10+1}" y="${(i/n|0)*10+1}" width="8" height="8" rx="1.5"/>`});for(let i=1;i<n;i++)g+=`<line x1="${i*10}" y1="0" x2="${i*10}" y2="${n*10}"/><line x1="0" y1="${i*10}" x2="${n*10}" y2="${i*10}"/>`;return`<svg class="pat ${cls}" viewBox="-1 -1 ${n*10+2} ${n*10+2}"><rect class="pbg" width="${n*10}" height="${n*10}"/><g class="pgl">${g}</g><g class="pfill">${r}</g></svg>`}
+function spatGen(kind){if(kind==='mix')kind=pick(['sym','rot','comb']);const yes=Math.random()<.5,n=5;
+  if(kind==='sym'){let L;do L=rndP(n,.4);while(cnt(L)<6);const M=mir(L,n),Rt=yes?M:flip(M,1+R(2));return{yes,q:'Is the right side a mirror image of the left?',html:`<div class="pats">${patSVG(L,n)}<div class="mline"></div>${patSVG(Rt,n)}</div>`,why:yes?'Yes. Each row on the right is the left row reversed.':'No. At least one square breaks the mirror.'}}
+  if(kind==='rot'){const C=chiral(n,.36),k=1+R(3),B=yes?C.rs[k]:C.ms[R(4)];return{yes,q:'Is the right pattern the left one rotated (not mirrored)?',html:`<div class="pats">${patSVG(C.A,n)}${patSVG(B,n)}</div>`,why:yes?`Yes. It's rotated ${k*90}° clockwise.`:'No. It is rotated and mirrored, so it is a flipped copy.'}}
+  const op=pick(['+','−']);let A,B,Cc;do{A=rndP(n,.32);B=rndP(n,.3);Cc=op==='+'?A.map((v,i)=>v||B[i]):A.map((v,i)=>v&&!B[i])}while(cnt(Cc)<4);
+  const D=yes?Cc:flip(Cc,1);return{yes,q:`Top-left ${op} top-right = bottom?`,html:`<div class="comb">${patSVG(A,n)}<span>${op}</span>${patSVG(B,n)}<span></span><span>=</span><span></span></div><div class="pats">${patSVG(D,n)}</div>`,why:yes?`Yes. ${op==='+'?'Overlaying both tops':'Removing the top-right squares from the top-left'} gives exactly the bottom.`:'No. One square is off.'}}
+function gridStart(stage,o={}){
+  const tok=++RUN,kind=o.kind||'mix',st={L:o.L||1,seq:0,perfect:0,sp:0,spOk:0,dots:0,dotsOk:0,xp:0,over:false,wake:null};const alive=()=>tok===RUN&&!st.over;
+  const names={sym:'Round 1 · Mirror',rot:'Round 2 · Rotation',comb:'Round 3 · Combine',mix:'Mixed'};
+  stage.innerHTML=`<div class="hudrow"><span>${names[kind]}</span><span>Level <b class="lv">${st.L}</b></span><span class="tt">${o.sec?'':'Practice'}</span><button class="ghost end">End</button></div><div class="tbar ${o.sec?'':'hot'}"><i></i></div><div class="ga"></div><div class="fb"></div>`;
+  const ga=stage.querySelector('.ga'),fb=stage.querySelector('.fb');
+  const wait=(ms)=>new Promise(r=>{const h=setTimeout(()=>{st.wake=null;r(true)},ms);st.wake=()=>{clearTimeout(h);r(false)}});
+  const board=(on,lab)=>`<div class="board">${Array.from({length:16},(_,i)=>`<div class="${i===on?'dot':''}"></div>`).join('')}</div><p class="gq">${lab}</p>`;
+  const spatial=(tsec)=>new Promise(res=>{const P=spatGen(kind);let done=false;
+    ga.innerHTML=`<div class="tbar" style="max-width:300px;margin:0 auto 8px"><i class="sp"></i></div><p class="gq">${P.q}</p>${P.html}<div class="yn"><button class="btn" data-a="1">Yes</button><button class="ghost" data-a="0">No</button></div>`;
+    const bar=ga.querySelector('.sp');bar.style.transition='none';bar.style.width='100%';requestAnimationFrame(()=>requestAnimationFrame(()=>{bar.style.transition=`width ${tsec}s linear`;bar.style.width='0%'}));
+    const end=ans=>{if(done)return;done=true;clearTimeout(h);KEYH=null;st.wake=null;const ok=ans!==null&&ans===P.yes;st.sp++;if(ok)st.spOk++;const g=record('spatial',ok,st.L,3);st.xp+=g;fb.className='fb '+(ok?'ok':'bad');fb.textContent=ans===null?'Too slow. '+P.why:(ok?'Correct':'Not quite. '+P.why);setTimeout(()=>{fb.className='fb';fb.textContent='';res(ok)},ok?250:900)};
+    const h=setTimeout(()=>end(null),tsec*1000);st.wake=()=>{done=true;clearTimeout(h);res(null)};
+    ga.querySelector('.yn').onclick=e=>{const b=e.target.closest('button');if(b)end(b.dataset.a==='1')};
+    KEYH=e=>{const k=e.key.toLowerCase();if(k==='y'||k==='arrowleft')end(true);else if(k==='n'||k==='arrowright')end(false)}});
+  const recall=(D,cells)=>new Promise(res=>{const picks=[];
+    const draw=()=>{ga.innerHTML=`<p class="gq">Tap where the dots appeared, in order (${picks.length}/${D})</p><div class="board">${Array.from({length:16},(_,i)=>{const k=picks.indexOf(i);return`<button data-i="${i}" class="${k>=0?'pickd':''}" aria-label="Hole ${i+1}">${k>=0?k+1:''}</button>`}).join('')}</div><div class="acts"><button class="ghost undo" ${picks.length?'':'disabled'}>Undo</button><button class="btn sub" ${picks.length===D?'':'disabled'}>Submit</button></div>`};
+    draw();st.wake=()=>res(null);
+    ga.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.classList.contains('undo')){picks.pop();draw()}else if(b.classList.contains('sub')){ga.onclick=null;st.wake=null;res(picks.slice())}else if(b.dataset.i&&picks.length<D&&!picks.includes(+b.dataset.i)){picks.push(+b.dataset.i);draw()}}});
+  async function loop(){
+    while(alive()){
+      const D=Math.min(5,2+Math.floor((st.L-1)/2)),cells=shuffle([...Array(16).keys()]).slice(0,D),tsec=Math.max(3.5,8-st.L*.4);
+      for(let i=0;i<D;i++){ga.innerHTML=board(cells[i],`Remember this position (${i+1} of ${D})`);if(!await wait(1100)||!alive())return;
+        const T=st.L>=3&&Math.random()<.4?2:1;for(let j=0;j<T;j++){const r=await spatial(tsec);if(r===null||!alive())return}}
+      const ans=await recall(D,cells);if(ans===null||!alive())return;
+      let right=0;ans.forEach((v,i)=>{if(v===cells[i])right++});st.dots+=D;st.dotsOk+=right;st.seq++;const perfect=right===D;if(perfect)st.perfect++;
+      const g=record('grid',perfect,perfect?st.L:1,4+D*3);st.xp+=g;
+      ga.innerHTML=`<p class="gq">${perfect?'Perfect recall!':`${right} of ${D} in the right order`}</p><div class="board">${Array.from({length:16},(_,i)=>{const k=cells.indexOf(i);return`<div class="${k>=0?(ans[k]===i?'good':'dot'):''}" style="display:grid;place-items:center">${k>=0?k+1:''}</div>`}).join('')}</div><p class="small muted" style="text-align:center">Numbers show the correct order. Green means you got that one.</p>`;
+      st.L=perfect?Math.min(10,st.L+1):Math.max(1,st.L-(right<D/2?1:0));stage.querySelector('.lv').textContent=st.L;
+      if(!await wait(perfect?1300:2600))return;if(o.limit&&st.seq>=o.limit){finish();return}}}
+  const finish=()=>{if(st.over)return;st.over=true;KEYH=null;if(st.wake)st.wake();const res={seq:st.seq,perfect:st.perfect,dots:st.dots,dotsOk:st.dotsOk,sp:st.sp,spOk:st.spOk,L:st.L,xp:st.xp};if(o.onDone)return o.onDone(res);summary(stage,'Grid round complete',[`${st.dotsOk}/${st.dots} dots`,`${st.perfect} perfect sequences`,`${st.sp?Math.round(st.spOk/st.sp*100):0}% spatial accuracy`,`level ${st.L}`],st.xp,()=>gridStart(stage,o))};
+  stage.querySelector('.end').onclick=o.onQuit||finish;
+  if(o.sec)countdown(o.sec,stage,finish,alive);loop();
+}
+
+/* ---------- MOCK ---------- */
+async function mockStart(stage,sprint){
+  const me={};MOCK=me;const T=sprint?{dg:120,sw:120,gr:[['sym',120]]}:{dg:360,sw:360,gr:[['sym',240],['rot',240],['comb',240]]};const res={};
+  const gate=(t,d)=>new Promise(r=>{if(MOCK!==me)return;stage.innerHTML=`<div class="sum"><p class="muted" style="margin:0">Mock assessment</p><h3 style="font-size:28px">${t}</h3><p style="max-width:52ch;margin:0 auto 16px">${d}</p><button class="btn go">Start</button></div>`;stage.querySelector('.go').onclick=r});
+  const run=(fn,o)=>new Promise(r=>fn(stage,Object.assign(o,{onDone:r})));
+  await gate('Activity 1 · Digit',`Equation gaps, ${T.dg/60} minutes. Fill gaps with 1–9 (each once), × before + and −.`);if(MOCK!==me)return;
+  res.dg=await run(digitStart,{sec:T.dg});if(MOCK!==me)return;
+  await gate('Activity 2 · Switch',`Tube logic, ${T.sw/60} minutes. Pick the branch code that reorders the symbols.`);if(MOCK!==me)return;
+  res.sw=await run(switchStart,{sec:T.sw});if(MOCK!==me)return;
+  res.gr=[];for(const[k,sec]of T.gr){await gate(`Activity 3 · Grid ${{sym:'Round 1 · Mirror',rot:'Round 2 · Rotation',comb:'Round 3 · Combine'}[k]}`,`${sec/60} minutes. Remember the dots, answer the spatial questions, then recall the dots in order.`);if(MOCK!==me)return;res.gr.push(await run(gridStart,{sec,kind:k,L:res.gr.length?res.gr[res.gr.length-1].L:1}));if(MOCK!==me)return}
+  const dots=res.gr.reduce((a,g)=>a+g.dots,0),dok=res.gr.reduce((a,g)=>a+g.dotsOk,0),sp=res.gr.reduce((a,g)=>a+g.sp,0),spok=res.gr.reduce((a,g)=>a+g.spOk,0);
+  S.mocks[sprint?'sprint':'full']++;const bonus=sprint?25:60;const prev=S.mocks.best||0,score=res.dg.c+res.sw.c+dok+spok;S.mocks.best=Math.max(prev,sprint?0:score);addXP(bonus);
+  stage.innerHTML=`<div class="sum"><p class="muted" style="margin:0">${sprint?'Sprint':'Full'} mock complete · +${bonus} EXP bonus</p><div class="big">${score}</div><p class="muted">total points${!sprint&&prev?` · previous best ${prev}`:''}</p></div><div class="card scroll"><table class="dt" style="width:100%"><tr><th>Activity</th><th>Result</th><th>Accuracy</th><th>Level reached</th></tr><tr><td>Digit</td><td>${res.dg.c} solved</td><td>${res.dg.t?Math.round(res.dg.c/res.dg.t*100):0}%</td><td>${res.dg.L}</td></tr><tr><td>Switch</td><td>${res.sw.c} solved</td><td>${res.sw.t?Math.round(res.sw.c/res.sw.t*100):0}%</td><td>${res.sw.L}</td></tr><tr><td>Grid memory</td><td>${dok}/${dots} dots</td><td>${dots?Math.round(dok/dots*100):0}%</td><td>${res.gr[res.gr.length-1].L}</td></tr><tr><td>Grid spatial</td><td>${spok}/${sp}</td><td>${sp?Math.round(spok/sp*100):0}%</td><td>–</td></tr></table></div><p class="small muted">P&amp;G doesn't publish cut-off scores, so treat this as a personal benchmark. Accuracy matters as well as speed: rushing into a run of wrong answers pulls your level down.</p><div class="acts"><button class="btn again">Take another mock</button></div>`;
+  stage.querySelector('.again').onclick=()=>mockStart(stage,sprint);checkBadges();save();
+}
+
+/* ---------- REASONING GENERATORS ---------- */
+function mk(mod,q,ans,wr,ex,pad=[]){const o=[String(ans)];for(const w of[...wr,...pad]){const s=String(w);if(o.length<4&&!o.includes(s))o.push(s)}let k=1;while(o.length<4){const s=String(ans)+' '.repeat(k++);o.push(s)}const sh=shuffle(o);return{mod,q,opts:sh,a:sh.indexOf(String(ans)),ex}}
+function mkN(mod,q,ans,wr,fmt,ex){const A=fmt(ans);const pad=[1.1,.9,1.25,.8,1.5].map(f=>fmt(ans*f));return mk(mod,q,A,wr.map(fmt),ex,pad)}
+const sg=x=>(x>0?'+':'')+x;
+const PRODS=['shampoo','detergent','toothpaste','diaper','razor','fabric softener','dish soap'];
+const NUM=[
+()=>{const o=20*(2+R(20)),p=pick([-35,-25,-20,-15,-10,-5,5,10,15,20,25,30,40,50,60]),n=o+o*p/100;return mk('num',`A ${pick(PRODS)} line sold ${o} cases in May and ${n} cases in June. What was the percentage change?`,sg(p)+'%',[sg(r1((n-o)/n*100))+'%',sg(-p)+'%',sg(p*2)+'%',sg(r1(p/2))+'%'],`Change ÷ original = (${n} − ${o}) ÷ ${o} = ${sg(p)}%. Dividing by the new figure (${n}) is the classic trap.`)},
+()=>{const p=pick([480,750,1200,1600,2450,3990]),d=pick([10,15,20,25,30]);const f=p*(1-d/100)*1.12;return mkN('num',`A store lists an item at ${peso(p)}. It's on sale at ${d}% off, and 12% VAT is then added to the sale price. What does the customer pay?`,f,[p*(1-d/100),p*(1-(d-12)/100),p*(1-d/100)+p*.12,p*1.12],peso,`Sale price = ${peso(p)} × ${(1-d/100).toFixed(2)} = ${peso(p*(1-d/100))}. Add VAT: × 1.12 = ${peso(f)}. You can't just net ${d}% − 12%, because the VAT applies to the lower price.`)},
+()=>{const[a,b]=pick([[40,60],[30,60],[60,90],[45,90],[50,75],[20,30],[60,120]]),D=pick([60,90,120,180]),v=2*a*b/(a+b);return mkN('num',`A delivery truck drives ${D} km to a store at ${a} km/h and comes back the same way at ${b} km/h. What is its average speed for the round trip?`,v,[(a+b)/2,(a+b)/2+5,b-(b-a)/4],x=>r1(x)+' km/h',`Total distance ${2*D} km ÷ total time (${D}/${a} + ${D}/${b} = ${r2(D/a+D/b)} h) = ${r1(v)} km/h. Averaging the two speeds overstates it, because the truck spends longer at the slow speed.`)},
+()=>{const[a,b,c]=pick([[2,3,5],[1,2,3],[3,4,5],[2,5,3],[4,1,3],[1,3,4]]),k=pick([2,3,4,6]),T=(a+b+c)*k*1000;const s=c*T/(a+b+c);return mkN('num',`A ${peso(T)} incentive pool is split among Teams X, Y and Z in the ratio ${a}:${b}:${c}. How much does Team Z get?`,s,[T/3,c*T/(a+b),c*T/10,a*T/(a+b+c)===s?s+1000:a*T/(a+b+c)],peso,`There are ${a}+${b}+${c} = ${a+b+c} parts. One part = ${peso(T/(a+b+c))}. Team Z gets ${c} parts = ${peso(s)}.`)},
+()=>{const[a,b]=pick([[3,6],[4,12],[6,12],[10,15],[12,24],[20,30],[6,3]]),v=a*b/(a+b);return mkN('num',`Packing line A fills an order in ${a} hours. Line B fills the same order in ${b} hours. Working together, how long do they take?`,v,[(a+b)/2,a+b,Math.abs(a-b)||a/3,Math.min(a,b)/1.5],x=>r2(x)+' h',`Rates add: 1/${a} + 1/${b} = ${r2(1/a+1/b)} orders per hour, so time = 1 ÷ that = ${a}×${b}/(${a}+${b}) = ${r2(v)} h.`)},
+()=>{for(let t=0;t<200;t++){const sc=Array.from({length:4},()=>70+R(26)),T=pick([80,82,85,88]),need=T*5-sc.reduce((x,y)=>x+y,0);if(need<55||need>100)continue;return mk('num',`An intern's first four weekly quality scores were ${sc.join(', ')}. What must the fifth score be for the five-week average to be exactly ${T}?`,need,[T,need+5,need-5,T*4-sc.reduce((x,y)=>x+y,0)],`The five scores must total ${T} × 5 = ${T*5}. The first four add to ${sc.reduce((x,y)=>x+y,0)}, so the fifth must be ${need}.`)}return NUM[0]()},
+()=>{const c=pick([240,320,450,600,800]),b=r1(c*(.08+Math.random()*.3));return mkN('num',`A laundry category sells ₱${c}M a year. One brand sells ₱${b}M. What is the brand's market share?`,b/c*100,[b/(c-b)*100,(c-b)/c*100,b/c*10],x=>r1(x)+'%',`Share = brand ÷ category = ${b} ÷ ${c} = ${r1(b/c*100)}%.`)},
+()=>{const rev=pick([500,800,1200,2000]),cost=rev*pick([.55,.6,.7,.75,.8]);return mkN('num',`A product earns ₱${rev}K revenue at a cost of ₱${cost}K. What is its profit margin?`,(rev-cost)/rev*100,[(rev-cost)/cost*100,cost/rev*100,(rev-cost)/10],x=>r1(x)+'%',`Margin = profit ÷ revenue = ${rev-cost} ÷ ${rev} = ${r1((rev-cost)/rev*100)}%. Profit ÷ cost (${r1((rev-cost)/cost*100)}%) is the markup, not the margin.`)},
+()=>{const b=pick([40,50,80,120,200]),g=pick([5,8,10,12,15,20]),v=b*(1+g/100)**2;return mkN('num',`A brand's sales are ₱${b}M and grow ${g}% a year, compounding. What are sales after two years?`,v,[b*(1+2*g/100),b*(1+g/100),b*(1+g/100)**3],x=>'₱'+r2(x)+'M',`Year 1: ${b} × ${1+g/100} = ${r2(b*(1+g/100))}. Year 2: × ${1+g/100} again = ${r2(v)}. Simple growth (${r2(b*(1+2*g/100))}) forgets the growth on the growth.`)},
+()=>{const x=pick([200,250,400,500]),y=pick([700,750,1000,1200]),p=pick([89,99,129,145]),q=Math.round(p*y/x*pick([.82,.88,.92,1.08,1.15]));const ua=p/x*100,ub=q/y*100,lo=Math.min(ua,ub);if(Math.abs(ua-ub)<.3)return NUM[9]();return mkN('num',`A ${x} ml bottle costs ₱${p}. A ${y} ml bottle costs ₱${q}. What is the cost per 100 ml of the cheaper option?`,lo,[Math.max(ua,ub),Math.abs(ua-ub),(ua+ub)/2],peso,`Small: ₱${p} ÷ ${x} × 100 = ${peso(ua)}. Large: ₱${q} ÷ ${y} × 100 = ${peso(ub)}. The cheaper one is ${peso(lo)} per 100 ml.`)},
+()=>{const names=['Brightly','Purewave','Softa','Glimmo'];for(let t=0;t<300;t++){const q1=names.map(()=>100+R(300)),gr=shuffle([-8,4,12,18,25,33,40]).slice(0,4),q2=q1.map((v,i)=>Math.round(v*(1+gr[i]/100)));const pc=q1.map((v,i)=>(q2[i]-v)/v),ab=q1.map((v,i)=>q2[i]-v);const ip=pc.indexOf(Math.max(...pc)),ia=ab.indexOf(Math.max(...ab));if(ip===ia)continue;const tbl=`<table class="dt"><tr><th>Brand</th><th>Q1 units (K)</th><th>Q2 units (K)</th></tr>${names.map((n,i)=>`<tr><td>${n}</td><td>${q1[i]}</td><td>${q2[i]}</td></tr>`).join('')}</table>`;const r=mk('num',tbl+'Which brand had the largest <b>percentage</b> increase from Q1 to Q2?',names[ip],names.filter((_,i)=>i!==ip),'Percentage change by brand: '+names.map((n,i)=>`${n} ${sg(r1(pc[i]*100))}%`).join(', ')+`. ${names[ia]} grew most in units, but not in percentage terms.`);r.html=true;return r}return NUM[0]()}];
+const PEOPLE=['Ana','Ben','Carlo','Dina','Eli','Faye','Gio','Hana','Ivo','Jen'];
+const CONDS=[['the plant hits its weekly target','the plant misses its weekly target','the team gets a bonus','the team does not get a bonus'],['it rains on Saturday','it does not rain on Saturday','the event moves indoors','the event stays outdoors'],['a sample fails quality control','no sample fails quality control','the whole batch is held','the batch is not held'],['the price drops below ₱100','the price stays at ₱100 or more','the store reorders stock','the store does not reorder stock'],['Mara leads the project','Mara does not lead the project','the kickoff is on Monday','the kickoff is not on Monday']];
+const NOUNS=['managers','engineers','runners','analysts','writers','gamers','chefs','pilots','artists','drivers','singers','coders'];
+const SYL=[['All A are B. All B are C.','All A are C.','True'],['All A are B. Some C are A.','Some C are B.','True'],['All A are B. Some B are C.','Some A are C.','Cannot say'],['No A are B. All C are A.','No C are B.','True'],['All A are B.','All B are A.','Cannot say'],['No A are B. Some C are B.','Some C are not A.','True'],['Some A are B. Some B are C.','Some A are C.','Cannot say'],['All A are B. No C are B.','Some C are A.','False'],['All A are B. No B are C.','No A are C.','True'],['Some A are not B. All C are B.','Some A are not C.','True'],['No A are B. No B are C.','No A are C.','Cannot say']];
+const SYLEX={'True':'The conclusion must hold whenever both premises are true.','False':'The premises rule the conclusion out.','Cannot say':'The premises allow it but don\'t force it. Try drawing a diagram where it fails.'};
+const LOGIC=[
+()=>{const n=5,ord=shuffle(PEOPLE).slice(0,n),[cmp,top,bot]=pick([['taller than','tallest','shortest'],['older than','oldest','youngest'],['faster than','fastest','slowest'],['scored higher than','highest scorer','lowest scorer']]);const cl=shuffle(ord.slice(0,-1).map((p,i)=>`${p} is ${cmp} ${ord[i+1]}.`));const k=1+R(3);const ords=['first','second','third','fourth','fifth'];return mk('logic',`${cl.join(' ')}<br>Who ranks <b>${ords[k]}</b> from the top (${top} = first)?`,ord[k],shuffle(ord.filter((_,i)=>i!==k)),`Chain the clues: ${ord.join(' > ')}. The ${ords[k]} from the top is ${ord[k]}.`)},
+()=>{const[P,nP,Q,nQ]=pick(CONDS),f=R(4);const cap=s=>s[0].toUpperCase()+s.slice(1);const q=`Rule: if ${P}, then ${Q}.<br>Fact: ${[P,nQ,Q,nP][f]}.<br>What can you conclude?`;const cant='Nothing definite can be concluded';const A=[cap(Q)+'.',cap(nP)+'.',cant,cant][f];const ex=['This is modus ponens: the condition is met, so the result follows.','This is modus tollens: if the result didn\'t happen, the condition can\'t have been met.','This is affirming the consequent, a fallacy: the result could have another cause.','This is denying the antecedent, a fallacy: the result could still happen for another reason.'][f];const r=mk('logic',q,A,[cap(Q)+'.',cap(nQ)+'.',cap(P)+'.',cap(nP)+'.',cant],ex);r.html=true;return r},
+()=>{const[pr,co,ans]=pick(SYL),[A,B,C]=shuffle(NOUNS);const sub=s=>s.replace(/\bA\b/g,A).replace(/\bB\b/g,B).replace(/\bC\b/g,C);const r=mk('logic',`Premises: ${sub(pr)}<br>Conclusion: <b>${sub(co)}</b><br>Is the conclusion true, false, or can't you say?`,ans,['True','False','Cannot say'],SYLEX[ans]+' Treat each group as existing, and ignore real-world knowledge.');r.opts=['True','False','Cannot say'];r.a=r.opts.indexOf(ans);return r},
+()=>{const t=R(6);let s,n,ex;if(t===0){const a=2+R(20),d=pick([3,4,6,7,9,11,-4]);s=[0,1,2,3,4].map(i=>a+d*i);n=a+d*5;ex=`Add ${d} each time.`}else if(t===1){const a=1+R(4),r=pick([2,3]);s=[0,1,2,3,4].map(i=>a*r**i);n=a*r**5;ex=`Multiply by ${r} each time.`}else if(t===2){const a=10+R(20),x=pick([5,7,9]),y=pick([2,3,4]);s=[a];for(let i=1;i<6;i++)s.push(s[i-1]+(i%2?x:-y));n=s.pop();ex=`Alternate +${x} and −${y}.`}else if(t===3){const c=R(5)-2,o=1+R(3);s=[0,1,2,3,4].map(i=>(i+o)**2+c);n=(5+o)**2+c;ex=`Squares ${o}², ${o+1}², … ${c?(c>0?'plus ':'minus ')+Math.abs(c):''}.`}else if(t===4){let a=1+R(3),b=a+1+R(3);s=[a,b];while(s.length<5)s.push(s[s.length-1]+s[s.length-2]);n=s[3]+s[4];ex='Each term is the sum of the two before it.'}else{const a=1+R(10),d=1+R(3);s=[a];for(let i=1;i<5;i++)s.push(s[i-1]+d*i);n=s[4]+d*5;ex=`The gaps grow by ${d}: +${d}, +${2*d}, +${3*d}…`}const gap=Math.abs(n-s[4])||3;return mk('logic',`What comes next? <b>${s.join(', ')}, ?</b>`,n,[n+1,n-1,n+gap,s[4]+(s[4]-s[3]),n+2],ex)},
+()=>{const W=['CAT','DOG','SUN','MAP','BOX','PEN','CUP','KEY','JAR','LID'],[a,b]=shuffle(W),k=pick([1,2,3,-1,-2]);const sh=(w,k)=>w.split('').map(c=>String.fromCharCode((c.charCodeAt(0)-65+k+26)%26+65)).join('');return mk('logic',`In a code, <b>${a}</b> is written as <b>${sh(a,k)}</b>. How is <b>${b}</b> written?`,sh(b,k),[sh(b,k+1),sh(b,k-1),sh(b,-k),sh(b,k).split('').reverse().join('')],`Each letter shifts ${Math.abs(k)} place${Math.abs(k)>1?'s':''} ${k>0?'forward':'back'} in the alphabet.`)}];
+const PASS=[
+['Ridgeline Foods launched a reduced-sugar juice in three cities in March. By June it made up 18% of the company\'s juice sales in those cities. The company has not decided whether to launch it nationally. That decision depends on a taste test scheduled for August.',[['The national launch decision has already been made.','False','The passage says the company has not decided.'],['The juice made up 18% of Ridgeline\'s juice sales nationwide by June.','Cannot say','The 18% covers only the three launch cities.'],['The taste test is planned before the national launch decision.','True','The decision depends on the August taste test, so the test comes first.']]],
+['At Harbor Logistics, a supervisor must inspect every shipment over 50 kg. Shipments under 50 kg are checked at random, about one in ten. Last month the warehouse handled 4,000 shipments, a quarter of them over 50 kg.',[['1,000 shipments needed a supervisor inspection last month.','True','A quarter of 4,000 is 1,000, and every one of those must be inspected.'],['Exactly 300 lighter shipments were checked last month.','Cannot say','"About one in ten" is approximate, so the exact number is unknown.'],['Shipments of exactly 50 kg are always inspected.','Cannot say','The rules cover over 50 kg and under 50 kg only.']]],
+['A survey of 600 university students found that 64% preferred studying in the evening. Among students who also worked part-time, the share was higher, at 71%. The survey did not ask about grades.',[['Most students surveyed preferred evening study.','True','64% is a majority.'],['Working part-time makes students prefer evening study.','Cannot say','A survey shows a link, not a cause.'],['Fewer than half of the part-time workers preferred evening study.','False','71% of them did.']]],
+['Nova Care\'s new diaper uses a plant-based top sheet. In lab tests it absorbed liquid 12% faster than the previous version. It costs 8% more to make. The company plans to keep the shelf price unchanged for the first six months.',[['In lab tests, the new diaper absorbs faster than the old one.','True','Stated directly: 12% faster.'],['The new diaper is cheaper to make.','False','It costs 8% more.'],['The shelf price will go up after six months.','Cannot say','The passage only covers the first six months.']]],
+['A city bus company had 200 buses, all diesel. In 2024 it replaced 40 of them with electric buses. That year the fleet\'s total energy cost fell 9%, and ridership rose 5%.',[['After the change, one in five buses was electric.','True','40 of 200 is one in five.'],['The electric buses caused the 9% drop in energy cost.','Cannot say','Other factors, such as fuel prices, could also explain it.'],['Ridership fell in 2024.','False','It rose 5%.']]],
+['Store policy: with a receipt, items can be returned within 30 days for a full refund. Without a receipt, returns within 30 days get store credit only. No returns are accepted after 30 days.',[['A customer with a receipt returning an item on day 20 gets a full refund.','True','That\'s within 30 days, with a receipt.'],['A customer without a receipt can get cash back on day 10.','False','Without a receipt, you get store credit only.'],['A customer with a receipt can get store credit on day 35.','False','No returns are accepted after 30 days.']]],
+['Malaya Beverages ran two ads. Ad A reached 10,000 people and led to 300 purchases. Ad B reached 8,000 people and led to 280 purchases. The ads ran in different months.',[['Ad B had a higher purchase rate than Ad A.','True','B: 280/8,000 = 3.5%. A: 300/10,000 = 3%.'],['Ad B is the more persuasive ad.','Cannot say','They ran in different months, so other factors could explain the gap.'],['Ad A led to more purchases in total.','True','300 vs 280.']]],
+['Team Alpha has five members. Every proposal must be reviewed by exactly two members. This week there are four proposals, and team policy asks each member to review at least two proposals a week.',[['There are eight reviews in total this week.','True','4 proposals × 2 reviewers = 8.'],['Every member can meet the two-review policy this week.','False','That needs at least 5 × 2 = 10 reviews, but only 8 exist.'],['Each proposal gets two reviewers.','True','Stated directly.']]]];
+function verbalGen(){const[p,sts]=pick(PASS),[s,a,ex]=pick(sts);const r=mk('verbal',`<p class="ex" style="margin:0 0 12px;font-weight:500">${p}</p>Statement: <b>${s}</b>`,a,['True','False','Cannot say'],ex+' Judge only from the passage.');r.opts=['True','False','Cannot say'];r.a=r.opts.indexOf(a);return r}
+const POS=[[12,12],[30,12],[48,12],[48,30],[48,48],[30,48],[12,48],[12,30]];
+function tile(t){const[x,y]=POS[t.p];return`<svg class="tile" viewBox="0 0 60 60"><rect class="fr" x="2" y="2" width="56" height="56" rx="6"/><g transform="rotate(${t.r*45} 30 30)"><path class="ar" d="M30 40V20M24 26l6-6 6 6"/></g><circle class="dt ${t.f?'':'h'}" cx="${x}" cy="${y}" r="5.5"/></svg>`}
+const FIG=[
+()=>{const p0=R(8),s=pick([1,2,3,7]),r0=R(8),dr=pick([1,2,6]),alt=Math.random()<.5;const at=i=>({p:(p0+i*s)%8,r:(r0+i*dr)%8,f:alt?i%2===0:true});const A=at(4),key=t=>`${t.p}${t.r}${t.f}`;const vars=[{...A,p:(A.p+1)%8},{...A,r:(A.r+1)%8},alt?{...A,f:!A.f}:{...A,r:(A.r+4)%8},{...A,p:(A.p+7)%8},{...A,p:(A.p+4)%8,r:(A.r+2)%8}];const seen=new Set([key(A)]),w=[];for(const v of vars)if(!seen.has(key(v))&&w.length<3){seen.add(key(v));w.push(v)}
+  const opts=shuffle([A,...w]);return{mod:'fig',fig:true,q:`<div class="seq">${[0,1,2,3].map(i=>tile(at(i))).join('')}<div class="qm">?</div></div>Which tile comes next?`,opts:opts.map(tile),a:opts.indexOf(A),ex:`The dot moves ${s===7?'1 step anticlockwise':s+' step'+(s>1?'s':'')+' clockwise'} around the frame. The arrow turns ${dr===6?'90° anticlockwise':dr*45+'° clockwise'}.${alt?' The dot alternates filled and hollow.':''} Track one feature at a time.`}},
+()=>{const C=chiral(4,.45),k=1+R(3);const right=C.rs[k],wrong=shuffle([0,1,2,3]).slice(0,3).map(j=>C.ms[j]);const opts=shuffle([right,...wrong]);return{mod:'fig',fig:true,q:`<div class="pats">${patSVG(C.A,4)}</div>Which option is this shape <b>rotated</b>, not flipped?`,opts:opts.map(o=>patSVG(o,4)),a:opts.indexOf(right),ex:`The answer is the shape rotated ${k*90}° clockwise. The others are mirror images, which no rotation can produce. Check one corner square and see where it travels.`}},
+()=>{const C=chiral(4,.45),ks=shuffle([0,1,2,3]).slice(0,3),odd=C.ms[R(4)];const opts=shuffle([...ks.map(k=>C.rs[k]),odd]);return{mod:'fig',fig:true,q:'Three of these are the same shape rotated. Which is the odd one out?',opts:opts.map(o=>patSVG(o,4)),a:opts.indexOf(odd),ex:'The odd one is a mirror image. The other three can be turned to match each other exactly.'}}];
+const GEN={num:NUM,logic:LOGIC,verbal:[verbalGen],fig:FIG};GEN.mix=[...NUM,...LOGIC,verbalGen,verbalGen,...FIG,...FIG];
+
+function quizStart(stage,o){const tok=++RUN,st={i:0,c:0,xp:0,over:false};const alive=()=>tok===RUN&&!st.over;let Q,answered,th=null;
+  const next=()=>{if(th)th();if(st.i>=o.n)return finish();st.i++;Q=pick(GEN[o.set])();answered=false;
+    stage.innerHTML=`<div class="hudrow"><span>Question <b>${st.i}</b> / ${o.n}</span><span>Correct <b>${st.c}</b></span><span class="tt">${o.timed?'':''}</span><button class="ghost end">End</button></div>${o.timed?'<div class="tbar"><i></i></div>':''}<div class="qcard"><div class="qt">${Q.q}</div><div class="opts ${Q.fig?'figs':''}">${Q.opts.map((x,i)=>`<button class="opt" data-i="${i}"><span class="k">${i+1}</span><span>${Q.fig?x:esc(x)}</span></button>`).join('')}</div><div class="exw"></div></div>`;
+    stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(b)answer(+b.dataset.i)};stage.querySelector('.end').onclick=o.onQuit||finish;
+    if(o.timed){const tk={};th=countdown(60,stage,()=>{if(!answered)answer(-1)},()=>alive()&&!answered)}};
+  const answer=i=>{if(answered)return;answered=true;const ok=i===Q.a;if(ok)st.c++;const g=record(Q.mod,ok,1,10);st.xp+=g;
+    stage.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true;if(j===Q.a)b.classList.add('right');else if(j===i)b.classList.add('wrong')});
+    stage.querySelector('.exw').innerHTML=`<div class="ex"><b style="color:var(--${ok?'ok':'bad'})">${i<0?'Time\'s up.':ok?'Correct'+(g?` · +${g} EXP`:''):'Not quite.'}</b> ${esc(Q.ex)}</div><div class="acts"><button class="btn nx">${st.i>=o.n?(o.onDone?'Continue':'See results'):'Next question'}</button></div>`;stage.querySelector('.nx').onclick=next;stage.querySelector('.nx').focus()};
+  const finish=()=>{if(st.over)return;st.over=true;KEYH=null;if(th)th();if(o.onDone)return o.onDone({c:st.c,t:st.i,xp:st.xp});summary(stage,'Drill complete',[`${st.c}/${st.i}`,`${st.i?Math.round(st.c/st.i*100):0}% accuracy`],st.xp,()=>quizStart(stage,o))};
+  KEYH=e=>{if(!answered&&/^[1-4]$/.test(e.key))answer(+e.key-1);else if(answered&&e.key==='Enter'){e.preventDefault();next()}};next()}
+
+/* ---------- PEAK ---------- */
+const FAC={LC:['Lead with courage','Make tough calls, speak up, take smart risks and own the outcome.'],IG:['Innovate for growth','Look for better ways, start from what consumers need, test and learn fast.'],CP:['Champion productivity','Focus on what matters most, simplify, and get more done with less.'],EE:['Execute with excellence','Set clear goals, sweat the details, use data and deliver on commitments.'],BB:['Bring out our best','Collaborate, include different views, give honest feedback and help others grow.']};
+const SJT=[
+['Two days before a group deadline, a teammate still hasn\'t sent his part and isn\'t answering in the group chat.',[['Message him privately, ask what\'s blocking him, and agree a smaller plan with a check-in tomorrow.',3,'BB','Fixes the root problem and keeps him accountable.'],['Quietly do his part yourself so the deadline is safe.',1,'EE','The work gets done, but nobody learns and you burn out.'],['Report him to the professor right away.',1,'LC','Escalating before talking to him skips a step.'],['Wait. He usually delivers at the last minute.',0,'EE','Hoping isn\'t a plan, and the risk lands on the whole team.']]],
+['In your internship, a weekly report takes four hours of copying and pasting between spreadsheets.',[['Build a simple automated version, check it with your manager, and run both side by side for a week.',3,'CP','Cuts waste and manages the risk.'],['Keep doing it. It\'s the agreed process.',0,'CP','Accepts waste without questioning it.'],['Automate it quietly without telling anyone.',1,'IG','Good instinct, but untested changes can break things people rely on.'],['Complain to other interns about it.',0,'BB','Changes nothing.']]],
+['You spot an error in the data behind your manager\'s plan, which goes to leadership on Friday.',[['Raise it with your manager privately today, show the data, and suggest a fix.',3,'LC','Brave, respectful and solution-focused.'],['Say nothing. Your manager knows best.',0,'LC','Lets a known problem reach leadership.'],['Point it out in the team meeting in front of everyone.',1,'LC','Right issue, wrong forum.'],['Email the director directly.',0,'BB','Goes around your manager and damages trust.']]],
+['Your org\'s main sponsor pulls out a week before a big event.',[['Gather the team, list must-haves vs nice-to-haves, shift the budget, and pitch two new sponsors.',3,'LC','Takes charge and adapts the plan.'],['Cancel the event.',0,'LC','Gives up too early.'],['Cut features yourself without telling the team.',1,'BB','Fast, but leaves people confused.'],['Cover the gap with your own money.',0,'CP','Not sustainable, and the real problem stays unsolved.']]],
+['Two managers each give you an urgent task due at the same time.',[['List both by impact, tell both managers about the clash now, and agree an order.',3,'CP','Prioritises openly and early.'],['Work all night and deliver both at lower quality.',1,'EE','Effort is admirable, but quality and sustainability suffer.'],['Do the easier one first.',1,'CP','Easy isn\'t the same as important.'],['Finish one and let the other slide without saying anything.',0,'EE','Breaks a commitment silently.']]],
+['You notice a wrong number in a deck you already sent to a client.',[['Tell your manager right away and send a corrected version with a short note.',3,'EE','Integrity first: own it and fix it.'],['Hope nobody notices.',0,'EE','Risks trust if it\'s found.'],['Swap the file on the shared drive without saying anything.',1,'EE','Fixes the file, not the trust.'],['Blame the template.',0,'BB','Avoids ownership.']]],
+['A new teammate rarely speaks in meetings, though her written work is strong.',[['Ask for her view on a topic she knows well, and chat one-to-one about how she prefers to contribute.',3,'BB','Includes different voices on purpose.'],['Leave it. She\'ll speak when she wants to.',1,'BB','Respectful, but passive.'],['Give her the hardest task to test her.',0,'BB','Pressure isn\'t inclusion.'],['Tell your manager she isn\'t contributing.',0,'BB','Unfair, given her written work.']]],
+['Consumer research contradicts the product idea your whole team loves.',[['Share the findings openly and propose a quick, cheap test to settle it.',3,'IG','Lets consumer truth decide.'],['Leave the research out of the deck.',0,'EE','Hiding data is an integrity problem.'],['Drop the idea immediately without discussion.',1,'IG','Overreacts to one data point.'],['Keep surveying until you get a positive result.',0,'EE','That\'s cherry-picking.']]],
+['You\'re asked to lead a task outside your expertise.',[['Accept, list what you need to learn, find a mentor, and set milestones.',3,'LC','Stretches yourself with a plan.'],['Decline. Someone more qualified should do it.',1,'LC','Safe, but you miss a chance to grow.'],['Accept and figure it out as you go.',1,'EE','Bold, but risky without a plan.'],['Accept, then hand it to a colleague.',0,'BB','Takes credit for others\' work.']]],
+['A peer presents your idea in a meeting as their own.',[['Talk to them calmly afterwards and agree how credit will work from now on.',3,'BB','Direct, fair and protects the relationship.'],['Call it out on the spot.',1,'LC','Honest, but it may embarrass and escalate.'],['Return the favour next time.',0,'BB','Retaliation hurts the team.'],['Let it go and never mention it.',1,'BB','Keeps the peace, but the problem will repeat.']]],
+['Your project budget is cut by 20% halfway through.',[['Re-rank activities by impact, cut the weakest, find cheaper ways to do the rest, and update stakeholders.',3,'CP','Does more with less, deliberately.'],['Cut every line item by 20%.',1,'CP','Simple, but it hurts your best work as much as your worst.'],['Ask for an exception with no plan.',1,'LC','An ask without a plan rarely works.'],['Pause the project.',0,'EE','Gives up on the goal.']]],
+['A teammate suggests skipping a required quality check to hit a deadline.',[['Refuse, explain the risk, look for time elsewhere, and escalate if the deadline really can\'t move.',3,'EE','Integrity and execution together.'],['Skip it just this once.',0,'EE','Quality shortcuts reach consumers.'],['Let them do it, but don\'t get involved.',0,'LC','Silence is still a choice.'],['Report them without talking to them first.',1,'BB','Right concern, but the relationship suffers.']]],
+['Your work is on track, but a partner team\'s delay threatens the shared launch.',[['Check your own priorities, then offer specific help or resources.',3,'BB','Wins together.'],['Stay focused on your own work.',1,'EE','Your part is done, but the launch still fails.'],['Tell your manager they\'re slow.',1,'BB','Flags the risk, but adds nothing.'],['Take over their work.',0,'BB','Steps on toes and spreads you thin.']]],
+['You get feedback that your presentations run too long.',[['Ask for specific examples, rehearse with a timer, and ask for feedback again next time.',3,'BB','Coachable and action-oriented.'],['Explain why the detail was necessary.',0,'BB','Defensive.'],['Ignore it.',0,'EE','Wastes useful feedback.'],['Cut all the detail from now on.',1,'EE','Overcorrects.']]],
+['Your task is unclear and your manager is away for two days.',[['Write down your best assumptions, start, and share an early draft to check direction.',3,'LC','Moves forward without being reckless.'],['Wait until your manager is back.',0,'CP','Loses two days.'],['Ask colleagues and do whatever most of them say.',1,'BB','Useful input, but you don\'t own the decision.'],['Do the minimum until it\'s clarified.',0,'EE','Low ownership.']]],
+['A competitor launches a product very similar to the one you\'re developing.',[['Study how consumers react, pin down your real advantage, and propose how to sharpen it.',3,'IG','Grounded in consumers, focused on growth.'],['Ignore it and stay on plan.',0,'IG','Misses market signals.'],['Copy their features.',1,'IG','A follower move.'],['Cut your planned price right away.',1,'CP','Reacts before analysing.']]],
+['Early in the quarter, you realise your target is very unlikely to be hit.',[['Flag it now with data, propose a revised plan, and say what you need.',3,'EE','Early, honest and constructive.'],['Push harder quietly and hope.',0,'EE','Surprises later are worse.'],['Ease off, since it\'s lost anyway.',0,'LC','Gives up.'],['Present the numbers optimistically.',0,'EE','Integrity risk.']]],
+['Two members of your project team keep clashing and derailing meetings.',[['Meet each one, find the real issue, then agree team working norms together.',3,'BB','Fixes the cause, not the symptoms.'],['Ignore it. They\'re adults.',0,'BB','The team keeps losing time.'],['Side with whoever you agree with.',0,'BB','Splits the team.'],['Escalate to the manager right away.',1,'LC','Sometimes needed, but try first.']]],
+['You keep making small errors on a repetitive task.',[['Build a checklist, ask a peer to spot-check for a while, and track your error rate.',3,'EE','Fixes the system, not just your effort.'],['Just slow down.',1,'EE','Helps a little, costs time.'],['Blame the workload.',0,'EE','No ownership.'],['Ask someone else to take the task.',0,'BB','Passes the problem on.']]],
+['You\'re offered a slot to present to senior leaders, and you\'re nervous.',[['Accept, prepare thoroughly, and rehearse with peers for feedback.',3,'LC','Courage plus preparation.'],['Ask a senior colleague to present instead.',1,'LC','Safe, but you miss the chance.'],['Decline. You\'re not ready.',0,'LC','Avoids growth.'],['Accept and improvise on the day.',1,'EE','Brave, but under-prepared.']]]];
+const LIK=[['LC','I speak up when I disagree, even with senior people.'],['IG','I look for better ways to do routine tasks.'],['CP','I put my time into the few tasks with the biggest impact.'],['EE','I set clear goals and track progress against them.'],['BB','I help teammates succeed even when it doesn\'t benefit me.'],['LC','I take on challenges where success isn\'t guaranteed.'],['IG','I enjoy testing ideas quickly and learning from what fails.'],['CP','I look for ways to get the same result with less time or money.'],['EE','I double-check details before work goes out.'],['BB','I look for different views before deciding.'],['LC','When something isn\'t working, I make the call to change course.'],['IG','I start from what the end user actually needs.'],['CP','I simplify processes others accept as normal.'],['EE','I deliver what I promise, on time.'],['BB','I give honest feedback and ask for it in return.'],['LC','I\'d rather decide with most of the facts than wait for all of them.'],['IG','I bring ideas from other fields into my work.'],['CP','I say no to work that doesn\'t move the goal.'],['EE','I back my decisions with data.'],['BB','I make new team members feel included.']];
+let pkTab='sjt',sjtOrder=shuffle([...SJT.keys()]),sjtI=0;
+function peakRender(){const st=$('#pk-stage');RUN++;KEYH=null;
+  if(pkTab==='fac'){st.innerHTML=`<p class="muted">P&amp;G names five PEAK Performance Factors (official). The short descriptions are our own reading of what each factor means in practice.</p>${Object.values(FAC).map(([n,d])=>`<div class="fx"><h3 style="margin:0">${n}</h3><p style="margin:4px 0 0">${d}</p></div>`).join('')}<h3 style="margin-top:24px">P&amp;G's five values (official)</h3><p>Integrity, Leadership, Ownership, Passion for Winning and Trust. Together with P&amp;G's Purpose and Principles, these make up its "PVPs". Read them on pg.com before your assessment and interviews.</p><p class="small muted">Prep tip from several sources: in the real PEAK, keep your answers consistent. Similar statements appear in different wordings, and trying to guess the "ideal" profile tends to backfire.</p>`;return}
+  if(pkTab==='lik'){let sec=S.likert.sec||0;const ans=S.likert.a||{};
+    if(sec>=4){const sc={};for(const k in FAC)sc[k]=[];LIK.forEach(([f],i)=>sc[f].push(ans[i]||3));st.innerHTML=`<h3>Your work-style profile</h3><p class="muted small">This isn't a score. It's a mirror. Strong factors are where your interview stories should come from. Lower ones are worth building examples for.</p>${Object.entries(FAC).map(([k,[n]])=>{const v=sc[k].reduce((a,b)=>a+b,0)/sc[k].length;return`<div class="fbar"><span>${n}</span><span class="b"><i style="width:${(v-1)/4*100}%"></i></span><b>${v.toFixed(1)}</b></div>`}).join('')}<div class="acts"><button class="ghost redo">Retake</button><a class="btn" href="#interview" style="display:inline-flex;align-items:center;color:#fff;text-decoration:none;padding:0 18px;border-radius:12px">Build stories</a></div>`;st.querySelector('.redo').onclick=()=>{S.likert={};save();peakRender()};return}
+    const items=LIK.map((x,i)=>[x,i]).slice(sec*5,sec*5+5);const lab=['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'];
+    st.innerHTML=`<div class="hudrow"><span>Section ${sec+1} of 4</span><span class="muted small">Like the real PEAK, you can't change a section after you submit it</span></div><div class="tbar"><i style="width:${sec*25}%"></i></div>${items.map(([[f,t],i])=>`<div class="lk"><span>${esc(t)}</span><div class="lks" data-i="${i}">${lab.map((l,v)=>`<button class="${ans[i]===v+1?'on':''}" data-v="${v+1}">${l}</button>`).join('')}</div></div>`).join('')}<div class="acts"><button class="btn sub">Submit section</button></div><div class="fb"></div>`;
+    st.querySelectorAll('.lks').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(!b)return;ans[g.dataset.i]=+b.dataset.v;S.likert.a=ans;save();g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+    st.querySelector('.sub').onclick=()=>{if(items.some(([,i])=>!ans[i])){const fb=st.querySelector('.fb');fb.className='fb bad';fb.textContent='All questions are mandatory, just like the real PEAK.';return}S.likert.sec=sec+1;addXP(10);peakRender()};return}
+  const sc=SJT[sjtOrder[sjtI%SJT.length]],ord=shuffle(sc[1].map((o,i)=>i));
+  st.innerHTML=`<div class="hudrow"><span>Scenario ${sjtI%SJT.length+1} of ${SJT.length}</span><span class="muted small">Answered: ${S.sjt}</span></div><p class="bigq" style="font-size:20px">${esc(sc[0])}</p><p class="muted" style="margin-top:0">What would you most likely do?</p><div class="opts">${ord.map((j,k)=>`<button class="opt" data-j="${j}"><span class="k">${k+1}</span><span>${esc(sc[1][j][0])}</span></button>`).join('')}</div><div class="exw"></div>`;
+  let done=false;const choose=j=>{if(done)return;done=true;const o=sc[1][j];S.sjt++;const ok=o[1]===3;const g=record('sjt',ok,1,ok?10:2);if(!ok&&o[1]===2)addXP(4);
+    st.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const jj=+b.dataset.j;if(sc[1][jj][1]===3)b.classList.add('right');else if(jj===j)b.classList.add('wrong')});
+    st.querySelector('.exw').innerHTML=`<div class="ex"><b>How each option fits P&amp;G's stated values</b>${[...sc[1]].sort((a,b)=>b[1]-a[1]).map(x=>`<p style="margin:8px 0"><span class="fit"><i style="width:${x[1]/3*100}%"></i></span><b>${FAC[x[2]][0]}</b>: ${esc(x[0])} <span class="muted">${esc(x[3])}</span></p>`).join('')}<p class="small muted" style="margin:6px 0 0">P&amp;G says the real PEAK has no right or wrong answers. These ratings are our reading of P&amp;G's published values, to help you reflect, not a key to memorise.</p></div><div class="acts"><button class="btn nx">Next scenario</button></div>`;
+    st.querySelector('.nx').onclick=()=>{sjtI++;peakRender()};checkBadges();save()};
+  st.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.j)};
+  KEYH=e=>{if(!done&&/^[1-4]$/.test(e.key))choose(ord[+e.key-1]);else if(done&&e.key==='Enter'){sjtI++;peakRender()}}}
+
+/* ---------- INTERVIEW ---------- */
+const IQ={MO:['Tell me about yourself.','Why P&G?','Why this function, and why now?','Which P&G brand would you love to work on, and what would you change about it?','What would you want to achieve in your first 90 days?'],
+LC:['Tell me about a time you took the lead without being asked.','Describe a decision you made with incomplete information.','Tell me about a time you disagreed with someone more senior.','Describe a time you took a calculated risk. What happened?','Tell me about a time you had to deliver unwelcome news.','Summarise a situation where you got others going on an important task and led them to the result you wanted.'],
+IG:['Tell me about a new idea you came up with that improved results.','Describe a problem you solved in an unusual way.','Tell me about a time you used customer or user insight to change a decision.','Tell me about something you tried that failed. What did you learn?','Pick a product you use daily. How would you improve it?'],
+CP:['Tell me about a time you achieved more with fewer resources.','Describe a process you simplified.','How do you prioritise when everything is urgent? Give a real example.','Tell me about a time you saved time or money.','Tell me about a time you said no to something.'],
+EE:['Tell me about the most challenging goal you set and achieved.','Describe a decision you made using data.','Tell me about a time you caught an error others missed.','Tell me about juggling several deadlines at once.','Describe a time you delivered despite a major obstacle.'],
+BB:['Tell me about working in a team of very different people.','Describe how you resolved a conflict.','Tell me about a time you helped someone else grow.','Tell me about the toughest feedback you received and what you did with it.','Describe a time you influenced others without formal authority.']};
+const IQN={MO:'Motivation',...Object.fromEntries(Object.entries(FAC).map(([k,v])=>[k,v[0]]))};
+const ASK=['What does success look like in this role after six months?','What\'s a recent project a new hire on your team owned end to end?','How does the team use consumer insight day to day?','What\'s the biggest challenge your category faces in the next year?','What did you learn in your first year at P&G that surprised you?','How is feedback usually given on this team?','What do your strongest interns or new hires have in common?'];
+const CHECK=['I described a specific situation, not "I usually…"','I said what I did ("I…", not just "we…")','I explained why I chose that action','I gave a result with a number or a clear outcome','I mentioned what I learned or would do differently','I kept it under about 2½ minutes'];
+let ivTab='flash';
+function ivRender(){const st=$('#iv-stage');RUN++;KEYH=null;const tok=RUN;
+  if(ivTab==='ask'){st.innerHTML=`<h3>Questions to ask your interviewers</h3><p class="muted small">Reviewers note that the interview is also your chance to learn about P&amp;G. Thoughtful questions show real interest.</p><ul class="ql2">${ASK.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`;return}
+  if(ivTab==='qs'){st.innerHTML=`<p class="muted small">Questions reported by candidates or typical of P&amp;G's behavioral format, grouped by the factor they test most. Each needs a real story.</p>${Object.entries(IQ).map(([k,qs])=>`<h3 style="margin-top:18px">${IQN[k]}</h3><ul class="ql2">${qs.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>`).join('')}`;return}
+  if(ivTab==='bank'){const cov={};for(const k in FAC)cov[k]=0;S.stories.forEach(s=>s.f.forEach(f=>cov[f]=(cov[f]||0)+1));
+    st.innerHTML=`<h3>Coverage across the PEAK factors</h3><p class="small muted">Aim for 6 to 8 strong stories, with at least one for every factor. Candidates say interviewers dig for detail, so know your numbers.</p><div class="cov">${Object.entries(FAC).map(([k,[n]])=>`<div class="${cov[k]?'':'z'}"><b>${cov[k]}</b>${n}</div>`).join('')}</div>
+    <div class="card" style="margin:14px 0"><h3>Add a story (CAR)</h3><input id="sb-t" placeholder="Short title, e.g. Saved the org fair after the sponsor left" maxlength="120"><p class="small" style="margin:10px 0 4px"><b>Context</b>: situation and challenge</p><textarea id="sb-c"></textarea><p class="small" style="margin:10px 0 4px"><b>Action</b>: what <em>you</em> did, step by step</p><textarea id="sb-a"></textarea><p class="small" style="margin:10px 0 4px"><b>Result</b>: numbers, outcome, lesson</p><textarea id="sb-r"></textarea><p class="small" style="margin:10px 0 4px"><b>Shows</b></p><div class="chips" id="sb-f">${Object.entries(FAC).map(([k,[n]])=>`<button class="chip" data-v="${k}">${n}</button>`).join('')}</div><div class="acts" style="justify-content:flex-start"><button class="btn" id="sb-add">Save story</button></div><p class="small" id="sb-msg"></p></div>
+    <div id="sb-list">${S.stories.length?S.stories.map((s,i)=>`<div class="story"><div class="row"><b style="flex:1">${esc(s.t)}</b>${s.f.map(f=>`<span class="tag t-off">${FAC[f][0]}</span>`).join('')}<button class="ghost del" data-i="${i}" style="min-height:36px">Delete</button></div><p class="small"><b>C:</b> ${esc(s.c)}<br><b>A:</b> ${esc(s.a)}<br><b>R:</b> ${esc(s.r)}</p></div>`).join(''):'<p class="muted">No stories yet. Start with your proudest achievement.</p>'}</div>`;
+    st.querySelector('#sb-f').onclick=e=>{const b=e.target.closest('.chip');if(b)b.classList.toggle('on')};
+    st.querySelector('#sb-add').onclick=()=>{const t=$('#sb-t').value.trim(),c=$('#sb-c').value.trim(),a=$('#sb-a').value.trim(),r=$('#sb-r').value.trim(),f=$$('#sb-f .chip.on').map(b=>b.dataset.v);if(!t||!a||!f.length){$('#sb-msg').textContent='Add at least a title, your actions and one factor.';return}S.stories.push({t,c,a,r,f});addXP(15);ivRender()};
+    st.querySelectorAll('.del').forEach(b=>b.onclick=()=>{if(b.dataset.sure){S.stories.splice(+b.dataset.i,1);save();ivRender()}else{b.dataset.sure=1;b.textContent='Tap again to delete'}});return}
+  st.innerHTML=`<p style="margin:0 0 8px;font-weight:700">Draw from</p><div class="chips" id="fl-f"><button class="chip on" data-v="ALL">Any</button>${Object.entries(IQN).map(([k,n])=>`<button class="chip" data-v="${k}">${n}</button>`).join('')}</div><div id="fl-b"><div class="acts"><button class="btn" id="fl-go">Draw a question</button></div><p class="small muted" style="text-align:center">You get 30 seconds to pick a story, then 2 minutes to answer out loud, then a self-check.</p></div>`;
+  let fsel='ALL';st.querySelector('#fl-f').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;fsel=b.dataset.v;st.querySelectorAll('#fl-f .chip').forEach(x=>x.classList.toggle('on',x===b))};
+  st.querySelector('#fl-go').onclick=async()=>{const pool=fsel==='ALL'?Object.values(IQ).flat():IQ[fsel];const q=pick(pool);const B=$('#fl-b');
+    const phase=(lab,sec)=>new Promise(res=>{B.innerHTML=`<p class="bigq">${esc(q)}</p><div class="hudrow"><span>${lab}</span><span class="tt"></span><button class="ghost skip" style="margin-left:auto;min-height:36px">${sec>60?'Done answering':'Skip ahead'}</button></div><div class="tbar"><i></i></div>`;let stop;const fin=()=>{if(stop)stop();res()};stop=countdown(sec,B,fin,()=>tok===RUN);B.querySelector('.skip').onclick=fin});
+    await phase('Pick your story',30);if(tok!==RUN)return;await phase('Answer out loud now',120);if(tok!==RUN)return;
+    B.innerHTML=`<p class="bigq">${esc(q)}</p><h3>Self-check</h3>${CHECK.map((c,i)=>`<label class="chk"><input type="checkbox" data-i="${i}"><span>${c}</span></label>`).join('')}<div class="acts"><button class="btn" id="fl-done">Score it</button></div>`;
+    B.querySelector('#fl-done').onclick=()=>{const n=B.querySelectorAll('input:checked').length;S.flash++;addXP(5+n*4);B.innerHTML=`<div class="sum"><div class="big">${n}/6</div><p>${n>=5?'Interview-ready answer.':n>=3?'Solid. Tighten the result and your own actions.':'Rebuild this one in your Story bank with CAR.'}</p><button class="btn" id="fl-again">Draw another</button></div>`;B.querySelector('#fl-again').onclick=()=>$('#fl-go')?$('#fl-go').click():ivRender();checkBadges()}};
+}
+
+/* ---------- RESEARCH ---------- */
+const INTEL=[
+['The process',[
+['Hiring runs in four steps: online application, online assessment(s), interviews, then the offer.','off','P&G How do we hire (pgcareers.com/hiring-process)'],
+['Which assessments you get depends on the role. You may see one or more.','off','P&G hiring process and assessment overview pages'],
+['If you don\'t pass an assessment, you can retake it after 12 months. Some candidates say results stay valid for a year.','off','P&G How do we hire, plus Glassdoor candidate reports'],
+['P&G aims to tell you within about 30 days whether you progressed, by email.','off','P&G Poland hiring process page'],
+['Apply only through pgcareers.com. Real recruiting emails come from @pg.com addresses.','off','P&G hiring FAQ'],
+['P&G donates a litre of clean water through its Children\'s Safe Drinking Water program for every candidate who completes an assessment.','off','P&G China careers hiring process page'],
+['The PH internship process took about 4 weeks: an online assessment, then 3 interview rounds (manager, senior manager, director).','rep','One Glassdoor review, Taguig, May 2024']]],
+['PEAK Performance Assessment',[
+['Takes most applicants about 20 minutes and assesses background, experience, interests and work-related attitudes against P&G competencies.','off','P&G PEAK Performance Assessment overview'],
+['It has 4 sections, each submitted separately. Questions are multiple-choice or slider ratings, and all are mandatory.','off','P&G PEAK overview (Singapore)'],
+['P&G says there are no right or wrong answers. Once you submit a section, you can\'t go back.','off','P&G PEAK overview'],
+['You must complete it alone, without help from others or AI. P&G may verify your abilities later under supervision.','off','P&G PEAK and Interactive Assessment overviews'],
+['It works like a situational-judgment test plus a personality questionnaire.','con','GraduatesFirst, JobTestPrep, WikiJob, Glassdoor reviews'],
+['Answers are compared with the five PEAK Performance Factors: Lead with Courage, Innovate for Growth, Champion Productivity, Execute with Excellence, Bring Out Our Best.','off','pg.com Ethics & Corporate Responsibility, Employees page'],
+['It is based on an Aon personality test, with a five-minute limit.','bad','WikiJob only. Contradicts P&G\'s ~20 minutes and "take as much time as you need"']]],
+['Interactive Assessment (games)',[
+['Takes about 30 minutes and measures cognitive ability through a brief series of activities.','off','P&G Interactive Assessment overview and Assessment Overview page'],
+['Activity 1, equation gaps, about 6 min: fill gaps with 1–9, each used once, × before + and −. Lock to advance; gap count changes; more than one answer may be correct.','off','P&G Interactive Assessment overview'],
+['Activity 2, tube branches, about 6 min: four symbols are reordered by a branch code. Branches can be in series. Only one answer is correct.','off','P&G Interactive Assessment overview'],
+['Activity 3, dots + spatial, about 12 min in three ~4-min rounds: mirror, rotation, then combine (+/−) tasks between dot views, then recall the dots.','off','P&G Interactive Assessment overview'],
+['No going back. Use only the on-page arrows, since browser Back or Refresh causes errors. If you get disconnected, the same link resumes at the next round.','off','P&G Interactive Assessment overview'],
+['Candidates and prep sites call the games Digit, Switch and Grid challenges.','con','The Student Room candidate thread, Glassdoor, JobTestPrep, GraduatesFirst, Psychometric Success'],
+['The games run on Aon (cut-e) smartPredict.','con','JobTestPrep, GraduatesFirst, AptitudeTests.org, WikiJob'],
+['Some parts of the online assessment work only on a desktop or laptop.','off','P&G "Applying to P&G" blog FAQ'],
+['Candidates often find Grid (memory) the hardest.','con','The Student Room thread, Glassdoor "memorizing orders of dots", JobTestPrep'],
+['Grid lasts 9 minutes (3 × 3 min).','bad','Prep sites say 9 min. P&G says about 12 min. We follow P&G'],
+['In Digit, equations are worked strictly left to right.','bad','One prep site\'s worked example. P&G says multiplication comes first'],
+['Fewer than 20% pass, you get 72 hours to finish, calculators are allowed, or the "top 15%" passes.','bad','Prep-site marketing with no sources. P&G publishes no pass marks']]],
+['Older and other formats',[
+['P&G\'s older Reasoning Screen tested numerical, logic-based and figural reasoning. The older Success Drivers Assessment came before PEAK.','con','Archived P&G hiring brochures (Scribd, SlideShare); Glassdoor 2018 review'],
+['Some 2024 candidates still report numerical, verbal and abstract reasoning sections.','rep','Glassdoor, Taguig internship review'],
+['Sales roles that need experience may get a ~60-minute Sales Virtual Job Preview. Plant Technicians get a ~25-minute Virtual Job Preview plus a PEAK.','off','P&G Assessment Overview page'],
+['Several "P&G test" sites list 4 modules, 100 questions and 65 minutes, with set pass marks.','bad','Practice Test Geeks pages. Conflicts with all P&G pages, so ignore']]],
+['Interviews',[
+['Behavioral interviews look for how you relate to the PEAK Performance Factors, through past examples and how you\'d handle future situations.','off','P&G hiring process pages (pgcareers, China careers site)'],
+['Expect "tell me about a time…" questions, often a classic set of about eight, answered in CAR or STAR.','con','Many Glassdoor reviews (Reading, Singapore, Hong Kong, Canada), Hacking the Case Interview'],
+['Some roles add a short business case, such as a market-sizing or supply-chain scenario.','rep','Glassdoor reviews, Hacking the Case Interview'],
+['Interviewers dig for specifics. Have plenty of examples ready, with numbers.','con','Glassdoor London supply chain, Singapore, Hong Kong reviews']]]];
+const TAG={off:['t-off','Official'],con:['t-con','Confirmed'],rep:['t-rep','Reported'],bad:['t-bad','Doubtful']};
+const LINKS=[['P&G: How do we hire?','https://www.pgcareers.com/hiring-process'],['P&G: Assessment overview','https://www.pgcareers.com/assessment-overviews'],['P&G: Interactive Assessment guide','https://www.pgcareers.com/sg/en/interactive-assessments'],['P&G: PEAK Performance Assessment guide','https://www.pgcareers.com/sg/en/peak-performance-assessment'],['P&G: Purpose, Values & Principles','https://us.pg.com/policies-and-practices/purpose-values-and-principles/'],['P&G: Hiring FAQ (scam warning)','https://www.pgcareers.com/global/en/hiring-faq'],['P&G Philippines internship','https://www.pgcareers.com/ama-internship-philippines'],['JobTestPrep free P&G samples','https://www.jobtestprep.com/free-procter-and-gamble-assessment-test-practice'],['GraduatesFirst: P&G Interactive Assessment','https://www.graduatesfirst.com/?p=82090'],['The Student Room candidate thread','https://www.thestudentroom.co.uk/showthread.php?t=7405062'],['Glassdoor: P&G intern interviews','https://www.glassdoor.com/Interview/Procter-and-Gamble-Intern-Interview-Questions-EI_IE544.0,18_KO19,25.htm'],['YouTube: P&G assessment walkthrough (JobTestPrep)','https://www.youtube.com/watch?v=1S6Mo5zGuhI']];
+function renderIntel(){$('#intel').innerHTML=INTEL.map(([h,fs])=>`<h3 style="margin-top:28px">${h}</h3>${fs.map(([t,k,s])=>`<div class="fact"><span>${esc(t)}</span><span class="tag ${TAG[k][0]}">${TAG[k][1]}</span><span class="src">Source: ${esc(s)}</span></div>`).join('')}`).join('')+`<h3 style="margin-top:28px">Sources to read yourself</h3><ul>${LINKS.map(([t,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(t)}</a></li>`).join('')}</ul><p class="small muted">About YouTube: many "real questions" videos sell answer sheets. P&amp;G's games are adaptive and randomised, so answer keys don't transfer. Fluency comes from practising the mechanics, which is what this site is for.</p>`}
+
+/* ---------- PROGRESS ---------- */
+function renderMe(){const rows=MODS.map(([m,n])=>{const s=S.stats[m];const r=recent(m);return`<tr><td>${n}</td><td>${s?s.n:0}</td><td>${s&&s.n?Math.round(s.c/s.n*100)+'%':'–'}</td><td>${r!==null?Math.round(r*100)+'%':'–'}</td><td>${s?s.best:'–'}</td></tr>`}).join('');
+  $('#me-tab').innerHTML=`<thead><tr><th>Skill</th><th>Answered</th><th>Accuracy</th><th>Last 30</th><th>Best level</th></tr></thead><tbody>${rows}<tr><td>Mock tests</td><td>${S.mocks.full} full · ${S.mocks.sprint} sprint</td><td>Best full: ${S.mocks.best||'–'}</td><td></td><td></td></tr><tr><td>Totals</td><td>${S.xp.toLocaleString()} EXP</td><td>Best streak ${S.bestStreak}</td><td>Best combo ${S.maxCombo}</td><td>${Object.keys(S.badges).length}/${BADGES.length} badges</td></tr></tbody>`;$('#me-msg').textContent=''}
+$('#me-copy').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));$('#me-code').value=code;try{await navigator.clipboard.writeText(code);$('#me-msg').textContent='Copied. Paste it somewhere safe.'}catch(e){$('#me-code').select();$('#me-msg').textContent='Code is in the box above. Select it and copy.'}};
+$('#me-load').onclick=e=>{const b=e.target;try{const d=JSON.parse(decodeURIComponent(escape(atob($('#me-code').value.trim()))));if(typeof d.xp!=='number')throw 0;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to replace current progress';return}S=Object.assign(blank(),d);save();hud();renderMe();b.textContent='Restore from pasted code';delete b.dataset.sure;$('#me-msg').textContent='Progress restored.'}catch(err){$('#me-msg').textContent='That code isn\'t valid.'}};
+$('#me-reset').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything';return}S=blank();save();hud();renderMe();b.textContent='Reset all progress';delete b.dataset.sure;$('#me-msg').textContent='Progress reset.'};
+
+/* ---------- SHUFFLE ---------- */
+const MX=[
+['digit','Digit','3 equation puzzles','digit'],['switch','Switch','3 tube puzzles','switch'],['grid','Grid','one memory sequence','grid'],
+['num','Numerical','2 questions','num'],['logic','Logical','2 questions','logic'],['verbal','Verbal','2 questions','verbal'],['fig','Figural','2 questions','fig'],['sjt','PEAK scenario','1 situation','sjt']];
+let mxOff=new Set(),mxS=null;
+function mxRender(){$('#mx-pool').innerHTML=MX.map(([k,n])=>`<button class="chip ${mxOff.has(k)?'':'on'}" data-v="${k}">${n}</button>`).join('');}
+$('#mx-pool').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.v;if(mxOff.has(k))mxOff.delete(k);else if(mxOff.size<MX.length-1)mxOff.add(k);mxRender()};
+function sjtOne(stage,o){const sc=pick(SJT),ord=shuffle(sc[1].map((_,i)=>i));let done=false;
+  stage.innerHTML=`<div class="hudrow"><span>PEAK scenario</span><button class="ghost end">End</button></div><p class="bigq" style="font-size:20px">${esc(sc[0])}</p><p class="muted" style="margin-top:0">What would you most likely do?</p><div class="opts">${ord.map((j,k)=>`<button class="opt" data-j="${j}"><span class="k">${k+1}</span><span>${esc(sc[1][j][0])}</span></button>`).join('')}</div><div class="exw"></div>`;
+  stage.querySelector('.end').onclick=o.onQuit;
+  const choose=j=>{if(done)return;done=true;const op=sc[1][j];S.sjt++;const ok=op[1]===3;let g=record('sjt',ok,1,ok?10:2);if(!ok&&op[1]===2){addXP(4);g=4}
+    stage.querySelectorAll('.opt').forEach(b=>{b.disabled=true;const jj=+b.dataset.j;if(sc[1][jj][1]===3)b.classList.add('right');else if(jj===j)b.classList.add('wrong')});
+    stage.querySelector('.exw').innerHTML=`<div class="ex">${[...sc[1]].sort((a,b)=>b[1]-a[1]).map(x=>`<p style="margin:6px 0"><span class="fit"><i style="width:${x[1]/3*100}%"></i></span><b>${FAC[x[2]][0]}</b>: ${esc(x[0])} <span class="muted">${esc(x[3])}</span></p>`).join('')}</div><div class="acts"><button class="btn nx">Continue</button></div>`;
+    const go=()=>{KEYH=null;o.onDone({c:ok?1:0,t:1,xp:g})};stage.querySelector('.nx').onclick=go;KEYH=e=>{if(e.key==='Enter'){e.preventDefault();go()}};checkBadges();save()};
+  stage.querySelector('.opts').onclick=e=>{const b=e.target.closest('.opt');if(b)choose(+b.dataset.j)};
+  KEYH=e=>{if(!done&&/^[1-4]$/.test(e.key))choose(ord[+e.key-1])}}
+function mxDraw(){const avail=MX.filter(([k])=>!mxOff.has(k));const pool=avail.length>1?avail.filter(([k])=>k!==mxS.last):avail;
+  if(!$('#mx-weak').checked)return pick(pool);
+  const w=pool.map(([k,,,m])=>{const r=recent(m);return r===null?1.6:1.3-r});let t=w.reduce((a,b)=>a+b,0)*Math.random();for(let i=0;i<pool.length;i++){t-=w[i];if(t<=0)return pool[i]}return pool[pool.length-1]}
+function mxStart(){const stage=$('#mx-stage'),me={};MOCK=me;RUN++;mxS={r:0,c:0,t:0,xp:0,last:null,L:{digit:1,switch:1,grid:1}};$('#mx-bar').hidden=false;
+  const upd=()=>{$('#mx-r').textContent=mxS.r;$('#mx-c').textContent=mxS.c;$('#mx-t').textContent=mxS.t;$('#mx-x').textContent=mxS.xp};upd();
+  const end=()=>{if(MOCK!==me)return;MOCK=null;RUN++;KEYH=null;$('#mx-bar').hidden=true;summary(stage,`Shuffle session · ${mxS.r} round${mxS.r===1?'':'s'}`,[`${mxS.c}/${mxS.t}`,`${mxS.t?Math.round(mxS.c/mxS.t*100):0}% accuracy`],mxS.xp,mxStart)};
+  $('#mx-end').onclick=end;
+  const next=()=>{if(MOCK!==me)return;const[k,n,d]=mxDraw();mxS.last=k;mxS.r++;upd();
+    stage.innerHTML=`<div class="sum"><p class="muted" style="margin:0">Round ${mxS.r} · the draw says…</p><div class="big" style="font-size:clamp(34px,6vw,52px)">${n}</div><p>${d}</p><button class="btn go">Go</button><p class="kbd">or press Enter</p></div>`;
+    const go=()=>{if(MOCK!==me)return;KEYH=null;run(k)};stage.querySelector('.go').onclick=go;KEYH=e=>{if(e.key==='Enter'){e.preventDefault();go()}}};
+  const done=k=>r=>{if(MOCK!==me)return;let c,t;if(k==='grid'){c=r.dotsOk+r.spOk;t=r.dots+r.sp}else{c=r.c;t=r.t}if(r.L)mxS.L[k]=r.L;mxS.c+=c;mxS.t+=t;mxS.xp+=r.xp||0;upd();next()};
+  const run=k=>{const o={onDone:done(k),onQuit:end};
+    if(k==='digit')digitStart(stage,{...o,limit:3,L:mxS.L.digit});else if(k==='switch')switchStart(stage,{...o,limit:3,L:mxS.L.switch});
+    else if(k==='grid')gridStart(stage,{...o,limit:1,L:mxS.L.grid,kind:'mix'});else if(k==='sjt'){RUN++;sjtOne(stage,o)}else quizStart(stage,{...o,set:k,n:2})};
+  next()}
+
+/* ---------- wiring ---------- */
+const RENDER={shuffle:mxRender,home:renderHome,intel:renderIntel,me:renderMe,peak:peakRender,interview:ivRender};
+const VIEWS=['home','digit','switch','grid','reasoning','peak','interview','shuffle','mock','intel','me'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'home';RUN++;MOCK=null;KEYH=null;$$('.view').forEach(e=>e.hidden=e.id!=='v-'+v);$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));if(RENDER[v])RENDER[v]();window.scrollTo(0,0)}
+window.addEventListener('hashchange',route);
+document.addEventListener('keydown',e=>{if(!KEYH||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target.tagName;if(t==='INPUT'||t==='TEXTAREA'||t==='SELECT')return;if(e.key==='Enter'&&t==='BUTTON'&&!e.target.classList.contains('nx'))return;KEYH(e)});
+const chipGroup=(id,cb)=>$(id).onclick=e=>{const b=e.target.closest('.chip');if(!b)return;$(id).querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));cb&&cb(b.dataset.v)};
+chipGroup('#rz-set');chipGroup('#rz-n');chipGroup('#pk-tabs',v=>{pkTab=v;peakRender()});chipGroup('#iv-tabs',v=>{ivTab=v;ivRender()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-start]');if(!b)return;b.blur();const k=b.dataset.start;
+  if(k==='digit-timed')digitStart($('#dg-stage'),{sec:360});else if(k==='digit-practice')digitStart($('#dg-stage'));
+  else if(k==='switch-timed')switchStart($('#sw-stage'),{sec:360});else if(k==='switch-practice')switchStart($('#sw-stage'));
+  else if(k==='grid-timed')gridStart($('#gr-stage'),{sec:240,kind:$('#gr-kind').value});else if(k==='grid-practice')gridStart($('#gr-stage'),{kind:$('#gr-kind').value});
+  else if(k==='shuffle')mxStart();else if(k==='mock-full'){RUN++;mockStart($('#mk-stage'),false)}else if(k==='mock-sprint'){RUN++;mockStart($('#mk-stage'),true)}
+  else if(k==='quiz')quizStart($('#rz-stage'),{set:$('#rz-set .on').dataset.v,n:+$('#rz-n .on').dataset.v,timed:$('#rz-timed').checked});
+  const st=b.closest('.gwrap')?.querySelector('.stage');if(st)st.scrollIntoView({behavior:'smooth',block:'start'})});
+window.__T={evalEq,dgGen,swGen,ap,spatGen,chiral,rotK,mir,same,GEN,SJT,LIK};
+hud();route();
+}
+</script>
+</body>
+</html>
