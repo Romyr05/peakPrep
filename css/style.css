@@ -33,8 +33,8 @@ button { cursor: pointer; } button:disabled { cursor: default; }
 .btn.quiet { background: none; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--soft); }
 .btn:disabled { opacity: .5; } .btn.danger { color: var(--bad); }
 .acts { display: flex; flex-wrap: wrap; gap: 12px; margin: 18px 0; }
-select, textarea, input:not([type]) { max-width: 100%; min-height: 46px; padding: 8px 12px; background: var(--panel); border: 1.5px solid var(--soft); border-radius: 6px; }
-textarea, input:not([type]) { display: block; width: 100%; margin-top: 4px; } textarea { min-height: 88px; resize: vertical; }
+select, textarea, input:not([type]), input[type=email], input[type=password] { max-width: 100%; min-height: 46px; padding: 8px 12px; background: var(--panel); border: 1.5px solid var(--soft); border-radius: 6px; }
+textarea, input:not([type]), input[type=email], input[type=password] { display: block; width: 100%; margin-top: 4px; } textarea { min-height: 88px; resize: vertical; }
 label { display: block; margin: 12px 0; } .check { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .check input { width: 22px; height: 22px; flex: none; margin: 2px 0 0; accent-color: var(--spruce); }
 .file { position: relative; margin: 0; } .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; } .file:focus-within { outline: 3px solid var(--rose); outline-offset: 2px; }
@@ -137,7 +137,10 @@ fieldset { border: 0; padding: 0; margin: 0 0 8px; } legend { padding: 0; margin
 
 /* progress and guide */
 .days { display: flex; gap: 6px; align-items: flex-end; } .days li { flex: 1; height: 130px; margin: 0; display: flex; flex-direction: column; justify-content: flex-end; text-align: center; font-size: 14px; color: var(--soft); } .days i { display: block; background: var(--spruce); border-radius: 3px 3px 0 0; } .days li span:not(.sr) { border-top: 1px solid var(--soft); }
-.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 28px; } .badges li { padding: 10px 0; margin: 0; border-bottom: 1px solid var(--line); color: var(--soft); } .badges b { display: block; font: 600 21px var(--head); } .badges em { font-style: normal; font-weight: 600; } .badges .got b { color: var(--ink); } .badges .got em { float: right; color: var(--ok); }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 28px; }
+.sync-card { max-width: 440px; padding: 16px 18px; margin: 12px 0 18px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 8px; }
+.sync-card > p:last-child, .sync-card .acts:last-child { margin-bottom: 0; }
+.sync-card .sync-err { color: var(--bad); font-weight: 500; } .badges li { padding: 10px 0; margin: 0; border-bottom: 1px solid var(--line); color: var(--soft); } .badges b { display: block; font: 600 21px var(--head); } .badges em { font-style: normal; font-weight: 600; } .badges .got b { color: var(--ink); } .badges .got em { float: right; color: var(--ok); }
 .claims li { display: grid; grid-template-columns: 104px 1fr; gap: 2px 16px; padding: 12px 0; margin: 0; border-bottom: 1px solid var(--line); } .claims p { margin: 0; } .claims small { grid-column: 2; }
 .tag { align-self: start; justify-self: start; } .t-off { color: var(--ok); } .t-con { color: var(--spruce); } .t-rep { color: light-dark(#7d5300, #ffd479); } .t-bad { color: var(--bad); } .legend .tag:not(:first-child) { margin-left: 10px; }
 

@@ -4,6 +4,7 @@ import * as P from './progress.js';
 import { S, MODS, CAMPS, BADGES } from './progress.js';
 import * as G from './games.js';
 import { esc, pct, mmss, countdown } from './games.js';
+import * as sync from './sync.js';
 import { pick, shuffle, dotsAt } from './engine.js';
 import { FAC, SJT, LIK, BIO, IQ, IQN, ASK, CHECK, INTEL, TAG, LINKS } from './content.js';
 
@@ -18,7 +19,8 @@ function toast(text, cls = '') {
 // Good news waits until the run is over, so nothing pops up mid-game.
 let held = [];
 P.onNotify((...m) => { if (G.isPlaying()) held.push(m); else toast(...m); hud(); });
-G.onStop(() => { held.forEach(m => toast(...m)); held = []; });
+P.onChange(info => sync.schedulePush(info));
+G.onStop(() => { held.forEach(m => toast(...m)); held = []; sync.schedulePush(); });
 db.onFail(() => { $('#nosave').hidden = false; });
 function hud() {
   const l = P.level(S.xp);
@@ -188,7 +190,7 @@ function stories(st) {
     if (!v('t') || !v('a') || !f.length) { e.target.querySelector('.note').textContent = 'Add a title, your actions and at least one factor.'; return; }
     S.stories.push({ t: v('t'), c: v('c'), a: v('a'), r: v('r'), f }); P.practised('story', 15); toast('Story saved. +15 EXP'); stories(st);
   };
-  st.querySelectorAll('.del').forEach(b => { b.onclick = () => { if (confirm(`Delete "${S.stories[b.dataset.i].t}"? This can't be undone.`)) { S.stories.splice(+b.dataset.i, 1); P.save(); stories(st); } }; });
+  st.querySelectorAll('.del').forEach(b => { b.onclick = () => { if (confirm(`Delete "${S.stories[b.dataset.i].t}"? This can't be undone.`)) { S.stories.splice(+b.dataset.i, 1); P.save(); sync.schedulePush({ forcePush: true }); stories(st); } }; });
 }
 
 /* ---------- Shuffle ---------- */
@@ -234,6 +236,50 @@ async function renderMe() {
   const days = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return [d, S.days[P.dayStr(d)] || 0]; }), top = Math.max(100, ...days.map(d => d[1]));
   $('#me-days').innerHTML = days.map(([d, v]) => `<li title="${v} EXP"><i style="height:${v / top * 100}%"></i><span>${d.getDate()}</span><span class="sr">: ${v} EXP</span></li>`).join('');
   $('#me-badges').innerHTML = BADGES.map(([id, n, d]) => `<li class="${S.badges[id] ? 'got' : ''}"><b>${n}</b><span>${d}</span><em>${S.badges[id] ? 'Earned' : ''}</em></li>`).join('');
+  renderSync();
+}
+function renderSync() {
+  const box = $('#me-sync'); if (!box) return;
+  const st = sync.getState();
+  if (!st.configured) {
+    box.innerHTML = `<div class="sync-card"><p>Cloud sync is ready once your free Supabase Project URL and publishable key are set in <code>js/supabase-config.js</code>.</p></div>`;
+    return;
+  }
+  if (st.user) {
+    const when = st.lastSync ? `Last synced ${new Date(st.lastSync).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : '';
+    const line = st.status === 'syncing' ? 'Syncing…' : st.status === 'offline' ? 'Offline — changes are saved locally and will sync when you reconnect.' : st.status === 'error' ? `Sync error: ${st.error}` : when || 'Connected';
+    box.innerHTML = `<div class="sync-card"><p>Signed in as <b>${esc(st.user.email || 'account')}</b>.</p><p class="${st.status === 'error' ? 'sync-err' : 'note'}" role="status">${esc(line)}</p><div class="acts"><button class="btn" id="sy-now" ${st.status === 'syncing' ? 'disabled' : ''}>Sync now</button><button class="btn quiet" id="sy-out">Sign out</button></div></div>`;
+    box.querySelector('#sy-now').onclick = () => sync.syncNow();
+    box.querySelector('#sy-out').onclick = async () => { try { await sync.signOut(); toast('Signed out. Local progress stays on this device.'); } catch {} };
+    return;
+  }
+  box.innerHTML = `<form class="sync-card" id="sy-form"><p>Sign in with the same email on your phone and PC to sync progress automatically.</p>
+    <label>Email <input type="email" name="email" autocomplete="email" required placeholder="you@example.com"></label>
+    <label>Password <input type="password" name="password" autocomplete="current-password" required minlength="6" placeholder="At least 6 characters"></label>
+    <div class="acts"><button class="btn" type="submit" value="in">Sign in</button><button class="btn quiet" type="submit" value="up">Create account</button></div>
+    <p class="${st.status === 'error' ? 'sync-err' : 'note'}" id="sy-msg" role="status">${st.status === 'error' ? esc(st.error) : ''}</p></form>`;
+  box.querySelector('#sy-form').onsubmit = async e => {
+    e.preventDefault();
+    const form = e.target, msg = form.querySelector('#sy-msg');
+    const email = form.email.value.trim(), pw = form.password.value;
+    const mode = e.submitter?.value || 'in';
+    form.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    msg.className = 'note'; msg.textContent = mode === 'up' ? 'Creating account…' : 'Signing in…';
+    try {
+      if (mode === 'up') {
+        const res = await sync.signUp(email, pw);
+        if (res.confirmed) { toast('Account created and synced.'); await renderMe(); }
+        else { msg.textContent = 'Account created. Check your email to confirm, then sign in.'; form.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+      } else {
+        await sync.signIn(email, pw);
+        toast('Signed in and synced.');
+        await renderMe();
+      }
+    } catch (err) {
+      msg.className = 'sync-err'; msg.textContent = err?.message || 'Could not sign in.';
+      form.querySelectorAll('button').forEach(b => { b.disabled = false; });
+    }
+  };
 }
 const say = t => { $('#me-msg').textContent = t; };
 $('#me-export').onclick = async () => {
@@ -244,13 +290,13 @@ $('#me-export').onclick = async () => {
 };
 async function restore(text) {
   if (!confirm('Replace all progress in this browser with the backup?')) return;
-  try { await P.importAll(text); hud(); await renderMe(); say('Backup restored.'); } catch { say('That isn\'t a PeakPrep backup, so nothing was changed.'); }
+  try { await P.importAll(text); sync.schedulePush({ forcePush: true }); hud(); await renderMe(); say('Backup restored.'); } catch { say('That isn\'t a PeakPrep backup, so nothing was changed.'); }
 }
 $('#me-file').onchange = async e => { const f = e.target.files[0]; if (f) await restore(await f.text()); e.target.value = ''; };
 $('#me-paste').onclick = () => restore($('#me-code').value);
 $('#me-reset').onclick = async () => {
   if (!confirm('Erase all progress, stories and history in this browser? Download a backup first if you might want it back.')) return;
-  try { await P.reset(); item = 0; hud(); await renderMe(); say('Progress erased.'); } catch { say('Erasing failed, so nothing was changed.'); }
+  try { await P.reset(); sync.schedulePush({ forcePush: true }); item = 0; hud(); await renderMe(); say('Progress erased.'); } catch { say('Erasing failed, so nothing was changed.'); }
 };
 
 /* ---------- Guide ---------- */
@@ -272,9 +318,20 @@ function route() {
 }
 addEventListener('hashchange', route);
 addEventListener('beforeunload', e => { if (G.isPlaying()) e.preventDefault(); });
-// Pick up progress made in another tab when you come back to this one. Pages that show or hold saved data are redrawn;
+const refreshView = () => {
+  hud();
+  const v = location.hash.slice(1) || 'home';
+  if (['home', 'train', 'me'].includes(v) || (v === 'peak' && pkTab === 'form')) PAGES[v]();
+};
+// Pick up progress made in another tab or device when you come back to this one. Pages that show or hold saved data are redrawn;
 // Interview is left alone so a half-typed story survives.
-document.addEventListener('visibilitychange', async () => { if (!document.hidden && !G.isPlaying() && !drill && await db.loadProfile()) { await P.load(); hud(); const v = location.hash.slice(1) || 'home'; if (['home', 'train', 'me'].includes(v) || (v === 'peak' && pkTab === 'form')) PAGES[v](); } });
+document.addEventListener('visibilitychange', async () => {
+  if (!document.hidden && !G.isPlaying() && !drill && await db.loadProfile()) {
+    await P.load();
+    refreshView();
+    sync.syncNow();
+  }
+});
 
 const toMock = () => { $('#mk-stage').innerHTML = ''; hud(); };
 const START = {
@@ -291,3 +348,8 @@ tabs('#iv-tabs', v => { ivTab = v; renderInterview(); });
 $('#nosave').hidden = await db.open();
 await P.load();
 route();
+sync.init({
+  isBusy: () => G.isPlaying() || !!drill,
+  onStatus: () => { if ((location.hash.slice(1) || 'home') === 'me') renderSync(); },
+  onData: () => { if (!G.isPlaying() && !drill) refreshView(); },
+});
