@@ -48,6 +48,17 @@ export function digitGen(L) {
   }
 }
 export const digitOk = (P, fill) => new Set(fill).size === P.sol.length && fill.every(Boolean) && evalEq(fill, P.ops) === P.target;
+export function digitBack(fill, sel) {
+  const next = fill.slice();
+  let i = sel;
+  if (!next[i]) {
+    const last = next.findLastIndex(Boolean);
+    if (last < 0) return { fill: next, sel: i };
+    i = last;
+  }
+  next[i] = 0;
+  return { fill: next, sel: i };
+}
 export const eqText = (nums, ops) => nums.map((n, i) => n + (i < ops.length ? ` ${ops[i]} ` : '')).join('');
 
 /* ---------- Switch ---------- */
@@ -82,8 +93,9 @@ export function switchWhy(P) {
 export const dotsAt = L => Math.min(5, 2 + Math.floor((L - 1) / 2));
 
 // 16 scattered holes (percent positions): a 4×4 lattice pushed around until it stops looking like one.
+// Jitter stays within ±5% x / ±4% y so adjacent holes keep ≥14% separation (~40px on a 320px phone).
 export const holesGen = () => Array.from({ length: 16 }, (_, i) => ({
-  x: 14 + (i % 4) * 24 + (rnd() * 14 - 7), y: 14 + (i / 4 | 0) * 24 + (rnd() * 12 - 6),
+  x: 14 + (i % 4) * 24 + (rnd() * 10 - 5), y: 14 + (i / 4 | 0) * 24 + (rnd() * 8 - 4),
 }));
 
 // Patterns are flat boolean arrays, row by row, w cells wide.

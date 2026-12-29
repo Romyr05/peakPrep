@@ -19,6 +19,11 @@ test('Digit: P&G sample equation, × first, each digit once', () => {
   assert.equal(E.evalEq([6, 8, 5], ['+', '×']), 46);
   assert.equal(E.evalEq([9, 7, 5, 3], ['×', '−', '−']), 55);
   assert.equal(E.evalEq([9, 1, 8, 2], ['−', '+', '−']), 14);
+  // Backspace clears current filled gap, or last filled gap when cursor moved to an empty one
+  assert.deepEqual(E.digitBack([0, 0, 5, 0], 0), { fill: [0, 0, 0, 0], sel: 2 });
+  assert.deepEqual(E.digitBack([1, 2, 0, 0], 2), { fill: [1, 0, 0, 0], sel: 1 });
+  assert.deepEqual(E.digitBack([1, 2, 3, 4], 1), { fill: [1, 0, 3, 4], sel: 1 });
+  assert.deepEqual(E.digitBack([0, 0, 0, 0], 0), { fill: [0, 0, 0, 0], sel: 0 });
 });
 
 test('Switch: P&G sample code, three branches, exactly one right', () => {
@@ -45,7 +50,14 @@ test('Grid: every yes/no task has the answer it claims', () => {
 test('Grid: holes never overlap and stay on the board', () => times(2000, () => {
   const h = E.holesGen();
   assert.equal(h.length, 16);
-  h.forEach((a, i) => { assert(a.x > 5 && a.x < 95 && a.y > 5 && a.y < 95); h.slice(i + 1).forEach(b => assert(Math.hypot(a.x - b.x, a.y - b.y) > 9)); });
+  h.forEach((a, i) => {
+    assert(a.x > 8 && a.x < 92 && a.y > 8 && a.y < 92);
+    h.slice(i + 1).forEach(b => {
+      assert(Math.hypot(a.x - b.x, a.y - b.y) >= 14);
+      // On a 288px board (320px viewport) with 32px circles (+4px tap halo), centres stay >= 40px apart
+      assert(Math.hypot((a.x - b.x) * 2.88, (a.y - b.y) * 2.88 / 1.15) >= 40);
+    });
+  });
 }));
 
 test('Reasoning: distinct options, one marked answer, ids rebuild the same question', () => {
