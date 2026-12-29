@@ -49,7 +49,7 @@ function session(stage, name, o, onEnd) {
   const s = {
     L: o.L || 1, c: 0, n: 0, xp: 0, missed: [], signal, $, play: $('.play'),
     level() { $('.glv').hidden = false; $('.glv b').textContent = s.L; },
-    say(ok, text) { fb.className = 'fb ' + (ok ? 'ok' : 'bad'); fb.textContent = text; },
+    say(ok, text) { fb.className = 'fb ' + (ok ? 'ok' : 'bad'); fb.textContent = text; fb.scrollIntoView({ block: 'nearest' }); },
     hush() { fb.className = 'fb'; fb.textContent = ''; },
     later(fn, ms) { const h = setTimeout(fn, ms); signal.addEventListener('abort', () => clearTimeout(h)); },
     // Score one puzzle. Timed runs don't say if you were right, like the real test; misses wait for the review at the end.
@@ -60,8 +60,8 @@ function session(stage, name, o, onEnd) {
       s.say(ok, ok ? `Correct. +${xp} EXP` : why);
       if (ok) return s.later(() => { s.hush(); next(); }, 450);
       const b = document.createElement('button'); b.className = 'btn next'; b.textContent = 'Next puzzle';
-      b.onclick = () => { b.remove(); s.hush(); next(); };
-      fb.append(b); b.focus();
+      b.onclick = () => { b.remove(); s.hush(); next(); stage.scrollIntoView({ block: 'start' }); };
+      fb.append(b); b.focus({ preventScroll: true }); fb.scrollIntoView({ block: 'nearest' });
     },
     finish() { if (signal.aborted) return; stop(); onEnd(s); },
   };
@@ -93,7 +93,7 @@ export function digit(stage, o = {}) {
     summary(stage, { name: 'Digit', big: `${s.c} solved`, facts: [`${pct(s.c, s.n)}% accuracy`, `finished at level ${s.L}`], xp: s.xp, pb, missed: s.missed, again: () => digit(stage, o) });
   });
   s.play.innerHTML = `<div class="eq"></div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => `<button data-d="${d}">${d}</button>`).join('')}</div>
-    <button class="trash">Clear</button>${lockBtn}<p class="hint">Keys: 1 to 9 fill, arrows move, Backspace clears, Enter locks</p>`;
+    <div class="pad-acts"><button class="trash back">Backspace</button><button class="trash clear">Clear</button></div>${lockBtn}<p class="hint">Keys: 1 to 9 fill, arrows move, Backspace clears, Enter locks</p>`;
   const { $ } = s;
   let P, fill, sel, busy;
   const paint = () => {
@@ -108,6 +108,7 @@ export function digit(stage, o = {}) {
     paint();
   };
   const put = d => { if (busy || (d && fill.includes(d))) return; fill[sel] = d; if (d && fill.includes(0)) sel = fill.indexOf(0); paint(); };
+  const backspace = () => { if (busy) return; ({ fill, sel } = E.digitBack(fill, sel)); paint(); };
   const lock = () => {
     if (busy || !fill.every(Boolean)) return;
     busy = true;
@@ -115,14 +116,15 @@ export function digit(stage, o = {}) {
     s.mark('digit', ok, 8, ok ? '' : `${E.eqText(fill, P.ops)} makes ${E.evalEq(fill, P.ops)}, not ${P.target}. One answer: ${E.eqText(P.sol, P.ops)}.`, fresh);
     s.L = ok ? Math.min(20, s.L + 1) : Math.max(1, s.L - 1);
   };
-  $('.eq').onclick = e => { const g = e.target.closest('.gap'); if (g && !busy) { sel = +g.dataset.i; paint(); } };
+  $('.eq').onclick = e => { const g = e.target.closest('.gap'); if (g && !busy) { const i = +g.dataset.i; if (i === sel && fill[i]) fill[i] = 0; else sel = i; paint(); } };
   $('.pad').onclick = e => { const b = e.target.closest('button'); if (b) put(+b.dataset.d); };
-  $('.trash').onclick = () => { if (busy) return; fill.fill(0); sel = 0; paint(); };
+  $('.back').onclick = backspace;
+  $('.clear').onclick = () => { if (busy) return; fill.fill(0); sel = 0; paint(); };
   $('.lock').onclick = lock;
   fresh();
   setKeys(e => {
     if (/^[1-9]$/.test(e.key)) put(+e.key);
-    else if (e.key === 'Backspace') { if (!busy && !fill[sel] && sel) sel--; put(0); }
+    else if (e.key === 'Backspace') backspace();
     else if (e.key === 'Enter') { e.preventDefault(); lock(); }
     else if (!busy && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { sel = (sel + (e.key === 'ArrowRight' ? 1 : P.sol.length - 1)) % P.sol.length; paint(); }
   });
@@ -262,6 +264,7 @@ export function quiz(stage, o) {
     s.play.innerHTML = `${o.timed ? '<div class="mini wide"><i></i></div>' : ''}<div class="question">${Q.q}</div><div class="opts ${Q.fig ? 'figs' : ''}">${Q.opts.map((x, i) => `<button class="opt" data-i="${i}"><kbd>${i + 1}</kbd><span>${Q.fig ? x : esc(x)}</span></button>`).join('')}</div><div class="after"></div>`;
     s.play.querySelector('.opts').onclick = e => { const b = e.target.closest('.opt'); if (b) answer(+b.dataset.i); };
     if (o.timed) { clock = new AbortController(); countdown(60, clock.signal, (_, f) => { s.play.querySelector('.mini i').style.width = f * 100 + '%'; }, () => answer(-1)); }
+    stage.scrollIntoView({ block: 'start' });
   };
   const answer = i => {
     if (answered || i >= Q.opts.length) return;
@@ -310,7 +313,7 @@ export function mock(stage, sprint, onQuit) {
     }
     finishRun({ name: sprint ? 'Sprint mock' : 'Full mock', timed: true, c: score, n, xp: bonus });
     stage.innerHTML = `<div class="sum"><p>${sprint ? 'Sprint mock' : 'Full mock'}</p><p class="big">${score} points</p>${!sprint && prev ? `<p>Your best before this: ${prev}</p>` : ''}<p>${tried ? `+${bonus} EXP bonus` : 'Answer something in every part to earn the bonus.'}</p></div>
-      <table><thead><tr><th>Activity</th><th>Right</th><th>Accuracy</th><th>Summit bar (75%)</th></tr></thead><tbody>${rows.map(([a, c, n]) => `<tr><td>${a}</td><td>${c} of ${n}</td><td>${pct(c, n)}%</td><td>${n && c / n >= 0.75 ? 'Cleared' : 'Not yet'}</td></tr>`).join('')}</tbody></table>
+      <div class="scroll"><table><thead><tr><th>Activity</th><th>Right</th><th>Accuracy</th><th>Summit bar (75%)</th></tr></thead><tbody>${rows.map(([a, c, n]) => `<tr><td>${a}</td><td>${c} of ${n}</td><td>${pct(c, n)}%</td><td>${n && c / n >= 0.75 ? 'Cleared' : 'Not yet'}</td></tr>`).join('')}</tbody></table></div>
       <p class="note">P&amp;G publishes no pass mark. The 75% bar is ours, as a personal target.</p><div class="acts"><button class="btn again">Back to mock tests</button></div>`;
     stage.querySelector('.again').onclick = quit;
     stage.scrollIntoView({ block: 'start' });
