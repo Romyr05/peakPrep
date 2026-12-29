@@ -102,3 +102,31 @@ test('Backups: old saves survive, hostile values do not', () => {
   assert.deepEqual(bad.stories[0].f, []);
   assert.deepEqual(P.clean(JSON.parse(JSON.stringify(old))), old);
 });
+
+test('Sync merge: keeps offline progress from both devices without double counting', () => {
+  const phone = {
+    app: 'peakprep', v: 2, updatedAt: 1000,
+    profile: { ...P.blank(), xp: 120, days: { '2026-12-29': 120 }, streak: 2, bestStreak: 2, last: '2026-12-29', camps: { base: '2026-12-29' }, stats: { digit: { n: 5, c: 4, best: 4 } }, stories: [{ t: 'Phone story', c: '', a: 'Did X', r: 'Won', f: ['LC'] }], pb: { digit: 12 } },
+    runs: [{ t: 100, name: 'Digit', timed: true, c: 4, n: 5, L: 4, xp: 60 }],
+    mistakes: [{ id: 'num.0.123', t: 100 }],
+  };
+  const pc = {
+    app: 'peakprep', v: 2, updatedAt: 2000,
+    profile: { ...P.blank(), xp: 150, days: { '2026-12-29': 80, '2026-12-30': 70 }, streak: 3, bestStreak: 3, last: '2026-12-30', camps: { base: '2026-12-28', ridge: '2026-12-30' }, stats: { digit: { n: 3, c: 3, best: 6 }, switch: { n: 4, c: 4, best: 5 } }, stories: [{ t: 'PC story', c: '', a: 'Did Y', r: '', f: ['IG'] }], pb: { digit: 10, switch: 9 } },
+    runs: [{ t: 200, name: 'Switch', timed: false, c: 4, n: 4, L: 5, xp: 70 }],
+    mistakes: [{ id: 'logic.0.456', t: 200 }],
+  };
+  const m = P.mergeSnapshots(phone, pc);
+  assert.equal(m.profile.days['2026-12-29'], 120);
+  assert.equal(m.profile.days['2026-12-30'], 70);
+  assert.equal(m.profile.xp, 190);
+  assert.equal(m.profile.streak, 3);
+  assert.equal(m.profile.camps.base, '2026-12-28');
+  assert.equal(m.profile.camps.ridge, '2026-12-30');
+  assert.deepEqual(m.profile.stats.digit, { n: 5, c: 4, best: 6 });
+  assert.equal(m.profile.pb.digit, 12);
+  assert.equal(m.profile.pb.switch, 9);
+  assert.equal(m.profile.stories.length, 2);
+  assert.equal(m.runs.length, 2);
+  assert.equal(m.mistakes.length, 2);
+});

@@ -11,9 +11,11 @@ const REASONING = Object.keys(BANK);
 export const blank = () => ({ xp: 0, days: {}, streak: 0, bestStreak: 0, last: null, freezes: 0, badges: {}, camps: {}, stats: {}, hist: {}, stories: [], flash: 0, sjt: 0, peak: { sec: 0, a: {}, done: 0 }, combo: 0, maxCombo: 0, mocks: { full: 0, sprint: 0, best: 0, passed: 0 }, pb: {}, today: { d: '', n: {}, claimed: [] } });
 export let S = blank();
 
-let notify = () => {};
+let notify = () => {}, changed = () => {};
 export const onNotify = fn => { notify = fn; };
-export const save = () => db.saveProfile(S);
+export const onChange = fn => { changed = fn; };
+export const save = () => { db.saveProfile(S); changed(); };
+export const resolveMistake = id => { db.delMistake(id); changed({ removedMistake: id }); };
 
 /* ---------- loading, old saves and backups ---------- */
 const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
@@ -52,20 +54,105 @@ export async function load() {
   S = clean(saved || old);
   if (old) { settle(true); save(); notify('Your progress from the old PeakPrep is here.'); }
 }
-export const exportAll = async () => ({ app: 'peakprep', v: 2, profile: S, runs: await db.runs(), mistakes: await db.mistakes() });
+export const exportAll = async () => ({ app: 'peakprep', v: 2, updatedAt: Date.now(), profile: S, runs: await db.runs(), mistakes: await db.mistakes() });
 
 const RUN_NAMES = ['Digit', 'Switch', 'Grid mirror', 'Grid rotation', 'Grid combine', 'Grid mixed', 'Reasoning', 'Rematch', 'Shuffle', 'Full mock', 'Sprint mock'];
+const cleanRuns = arr => (Array.isArray(arr) ? arr : []).filter(r => RUN_NAMES.includes(r?.name)).map(r => ({ t: num(r.t), name: r.name, timed: !!r.timed, c: num(r.c), n: num(r.n), L: num(r.L), xp: num(r.xp) }));
+const cleanMistakes = arr => {
+  const map = new Map();
+  for (const m of (Array.isArray(arr) ? arr : [])) {
+    const id = str(m?.id);
+    if (/^\w+\.\d+\.\d+$/.test(id) && byId(id)) map.set(id, Math.max(map.get(id) || 0, num(m?.t)));
+  }
+  return [...map.entries()].map(([id, t]) => ({ id, t }));
+};
+export function cleanSnapshot(raw) {
+  const d = obj(raw);
+  const prof = d.app === 'peakprep' ? d.profile : d;
+  if (!Number.isFinite(prof?.xp)) throw new Error('not a PeakPrep backup');
+  return { app: 'peakprep', v: 2, updatedAt: num(d.updatedAt), profile: clean(prof), runs: cleanRuns(d.runs), mistakes: cleanMistakes(d.mistakes) };
+}
+// Combine local and remote saves without losing progress made offline on either device.
+export function mergeSnapshots(localRaw, remoteRaw) {
+  const a = cleanSnapshot(localRaw), b = cleanSnapshot(remoteRaw);
+  const newer = a.updatedAt >= b.updatedAt ? a : b, older = newer === a ? b : a;
+  const ap = a.profile, bp = b.profile, np = newer.profile, op = older.profile;
+  const out = blank();
+
+  for (const d of new Set([...Object.keys(ap.days), ...Object.keys(bp.days)])) out.days[d] = Math.max(ap.days[d] || 0, bp.days[d] || 0);
+  const daySum = Object.values(out.days).reduce((s, v) => s + v, 0);
+  out.xp = Math.max(ap.xp, bp.xp, daySum);
+
+  for (const k of ['bestStreak', 'flash', 'sjt', 'maxCombo']) out[k] = Math.max(ap[k], bp[k]);
+  const aLast = ap.last || '', bLast = bp.last || '';
+  const streakSrc = aLast !== bLast ? (aLast > bLast ? ap : bp) : (ap.streak !== bp.streak ? (ap.streak > bp.streak ? ap : bp) : np);
+  out.last = streakSrc.last; out.streak = streakSrc.streak; out.freezes = streakSrc.freezes; out.combo = streakSrc.combo;
+
+  const unionDate = (x, y) => {
+    const res = {};
+    for (const k of new Set([...Object.keys(x), ...Object.keys(y)])) res[k] = x[k] && y[k] ? (x[k] < y[k] ? x[k] : y[k]) : (x[k] || y[k]);
+    return res;
+  };
+  out.badges = unionDate(ap.badges, bp.badges);
+  out.camps = unionDate(ap.camps, bp.camps);
+
+  for (const [m] of MODS) {
+    const sa = ap.stats[m], sb = bp.stats[m];
+    if (sa || sb) {
+      const n = Math.max(sa?.n || 0, sb?.n || 0);
+      out.stats[m] = { n, c: Math.min(n, Math.max(sa?.c || 0, sb?.c || 0)), best: Math.max(sa?.best || 0, sb?.best || 0) };
+      const ha = ap.hist[m], hb = bp.hist[m];
+      const pickHist = (sa?.n || 0) !== (sb?.n || 0) ? ((sa?.n || 0) > (sb?.n || 0) ? ha : hb) : (np.hist[m] || op.hist[m]);
+      if (Array.isArray(pickHist)) out.hist[m] = pickHist.slice(-30);
+    }
+  }
+
+  for (const k of Object.keys(out.mocks)) out.mocks[k] = Math.max(ap.mocks[k], bp.mocks[k]);
+  for (const k of ['digit', 'switch', 'grid-mirror', 'grid-rotate', 'grid-combine']) {
+    const v = Math.max(ap.pb[k] || 0, bp.pb[k] || 0);
+    if (v) out.pb[k] = v;
+  }
+
+  const pkA = ap.peak, pkB = bp.peak;
+  const pkPick = pkA.done !== pkB.done ? (pkA.done > pkB.done ? pkA : pkB) : pkA.sec !== pkB.sec ? (pkA.sec > pkB.sec ? pkA : pkB) : np.peak;
+  out.peak = { sec: pkPick.sec, done: Math.max(pkA.done, pkB.done), a: pkA.sec === pkB.sec ? { ...op.peak.a, ...np.peak.a } : { ...pkPick.a } };
+
+  if (ap.today.d && ap.today.d === bp.today.d) {
+    out.today.d = ap.today.d;
+    for (const k of new Set([...Object.keys(ap.today.n), ...Object.keys(bp.today.n)])) out.today.n[k] = Math.max(ap.today.n[k] || 0, bp.today.n[k] || 0);
+    out.today.claimed = [...new Set([...ap.today.claimed, ...bp.today.claimed])];
+  } else {
+    const tPick = (ap.today.d || '') >= (bp.today.d || '') ? ap.today : bp.today;
+    out.today = { d: tPick.d, n: { ...tPick.n }, claimed: [...tPick.claimed] };
+  }
+
+  const seenStories = new Set();
+  for (const s of [...np.stories, ...op.stories]) {
+    const key = `${s.t.toLowerCase()}\0${s.a.toLowerCase()}`;
+    if (!seenStories.has(key)) { seenStories.add(key); out.stories.push({ ...s, f: [...s.f] }); }
+  }
+
+  const runMap = new Map();
+  for (const r of [...a.runs, ...b.runs]) runMap.set(`${r.t}|${r.name}|${r.c}|${r.n}|${r.xp}`, r);
+  const runs = [...runMap.values()].sort((x, y) => x.t - y.t).slice(-500);
+
+  const misMap = new Map();
+  for (const m of [...a.mistakes, ...b.mistakes]) misMap.set(m.id, Math.max(misMap.get(m.id) || 0, m.t));
+  const mistakes = [...misMap.entries()].map(([id, t]) => ({ id, t }));
+
+  return { app: 'peakprep', v: 2, updatedAt: Math.max(a.updatedAt, b.updatedAt, Date.now()), profile: out, runs, mistakes };
+}
+export async function applySnapshot(snap) {
+  const cleanSnap = cleanSnapshot(snap);
+  await db.replaceAll({ profile: cleanSnap.profile, runs: cleanSnap.runs, mistakes: cleanSnap.mistakes });
+  S = cleanSnap.profile;
+  return cleanSnap;
+}
 // Accepts a new backup file or a code copied from the old site.
 export async function importAll(text) {
   text = text.trim();
   const d = JSON.parse(text.startsWith('{') ? text : new TextDecoder().decode(Uint8Array.from(atob(text), c => c.charCodeAt(0))));
-  const raw = d.app === 'peakprep' ? d.profile : d;
-  if (!Number.isFinite(raw?.xp)) throw new Error('not a PeakPrep backup');
-  const profile = clean(raw);
-  const runs = (Array.isArray(d.runs) ? d.runs : []).filter(r => RUN_NAMES.includes(r?.name)).map(r => ({ t: num(r.t), name: r.name, timed: !!r.timed, c: num(r.c), n: num(r.n), L: num(r.L), xp: num(r.xp) }));
-  const ids = new Set((Array.isArray(d.mistakes) ? d.mistakes : []).map(m => str(m?.id)).filter(id => /^\w+\.\d+\.\d+$/.test(id) && byId(id)));
-  await db.replaceAll({ profile, runs, mistakes: [...ids].map(id => ({ id, t: 0 })) });
-  S = profile;
+  await applySnapshot(d);
 }
 export async function reset() { await db.replaceAll({ profile: blank(), runs: [], mistakes: [] }); S = blank(); }
 
@@ -186,8 +273,11 @@ export function settle(quiet = false) {
 export function finishRun(run, pbKey) {
   if (!run.n) return null;
   db.addRun({ t: Date.now(), timed: false, L: 0, ...run });
-  if (!pbKey) return null;
-  const old = S.pb[pbKey] || 0;
-  if (run.c > old) { S.pb[pbKey] = run.c; save(); }
-  return { old, now: S.pb[pbKey] || 0, isNew: run.c > old };
+  if (pbKey) {
+    const old = S.pb[pbKey] || 0;
+    if (run.c > old) { S.pb[pbKey] = run.c; save(); } else changed();
+    return { old, now: S.pb[pbKey] || 0, isNew: run.c > old };
+  }
+  changed();
+  return null;
 }

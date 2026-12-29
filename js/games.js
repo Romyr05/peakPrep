@@ -6,7 +6,7 @@
 import * as E from './engine.js';
 import { symbolSVG, taskSVG } from './draw.js';
 import { byId, newQuestion } from './questions.js';
-import { S, record, finishRun, addXP, settle, save, count } from './progress.js';
+import { S, record, finishRun, addXP, settle, save, count, resolveMistake } from './progress.js';
 import * as db from './db.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -271,7 +271,7 @@ export function quiz(stage, o) {
     answered = true; clock?.abort();
     const ok = i === Q.a, xp = record(Q.mod, ok, 1, 10);
     s.n++; s.xp += xp; if (ok) s.c++;
-    if (ok) { if (o.ids) db.delMistake(Q.id); } else db.addMistake({ id: Q.id, t: Date.now() });
+    if (ok) { if (o.ids) resolveMistake(Q.id); } else db.addMistake({ id: Q.id, t: Date.now() });
     s.play.querySelectorAll('.opt').forEach((b, j) => { b.disabled = true; if (j === Q.a) b.classList.add('right'); else if (j === i) b.classList.add('wrong'); });
     s.play.querySelector('.after').innerHTML = `<p class="why" role="status"><b class="${ok ? 't-off' : 't-bad'}">${ok ? `Correct. +${xp} EXP` : i < 0 ? 'Out of time.' : 'Not this time.'}</b> ${esc(Q.ex)}</p><button class="btn next">${asked < total ? 'Next question' : 'See results'}</button>`;
     const b = s.play.querySelector('.next'); b.onclick = next; b.focus({ preventScroll: true });
